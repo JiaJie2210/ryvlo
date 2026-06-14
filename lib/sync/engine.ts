@@ -86,7 +86,12 @@ export async function tickOnce(): Promise<void> {
     isTicking = false;
   }
   // Agent scheduler hook — fire-and-forget, never let a missing module kill sync.
-  await maybeRunScheduledAgentsSafe();
+  // Gated on RYVLO_SCHEDULER so a manual "Sync now" (runNow → tickOnce) in dev,
+  // where the interval never starts, can't spawn a subscription-billed scheduled
+  // agent run. Production scheduler ticks (interval) run with RYVLO_SCHEDULER==='1'.
+  if (process.env.RYVLO_SCHEDULER === "1") {
+    await maybeRunScheduledAgentsSafe();
+  }
 }
 
 async function runSource(state: SyncState): Promise<void> {

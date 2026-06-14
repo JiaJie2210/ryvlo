@@ -101,10 +101,6 @@ export interface GatewayResult {
   summary: string;
 }
 
-function deny(reason: string): GatewayResult {
-  return { denied: true, reason, status: "blocked", actionId: null, summary: reason };
-}
-
 /**
  * Write a 'blocked' audit row for a denied action. Without this, a denial returns
  * BEFORE any agent_actions INSERT, so the PostToolUse hook's latestActionForRun()
