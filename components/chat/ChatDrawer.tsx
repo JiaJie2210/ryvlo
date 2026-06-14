@@ -2,15 +2,15 @@
 
 // STUB — Phase 1 shell only. The chat agent phase replaces this file.
 // Contract: keep the export name `ChatDrawer` with no props.
-// Opens/closes via the window event "leer:toggle-chat" (dispatched by the
+// Opens/closes via the window event "ryvlo:toggle-chat" (dispatched by the
 // dock mascot button) and the ⌘J shortcut.
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { Leer } from "@/components/mascot/Leer";
+import { Ryvlo } from "@/components/mascot/Ryvlo";
 import { useAgent } from "@/components/agent/AgentContext";
 
-const CHAT_TOGGLE_EVENT = "leer:toggle-chat";
+const CHAT_TOGGLE_EVENT = "ryvlo:toggle-chat";
 
 export function ChatDrawer() {
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export function ChatDrawer() {
 
   return (
     <aside
-      aria-label="Chat with Leer"
+      aria-label="Chat with Ryvlo"
       aria-hidden={!open}
       className={`clay-float fixed bottom-4 right-4 top-4 z-40 flex w-[400px] flex-col transition-transform duration-[250ms] ease-out ${
         open ? "translate-x-0" : "translate-x-[calc(100%+32px)]"
@@ -52,9 +52,9 @@ export function ChatDrawer() {
     >
       {/* Header */}
       <header className="flex items-center gap-3 px-5 py-4">
-        <Leer state={state} size={40} />
+        <Ryvlo state={state} size={40} />
         <div className="flex flex-col">
-          <span className="font-display text-[17px] font-extrabold text-ink">Leer</span>
+          <span className="font-display text-[17px] font-extrabold text-ink">Ryvlo</span>
           <span className="text-[12px] text-ink-soft">{stateLabel}</span>
         </div>
         <button
@@ -73,7 +73,7 @@ export function ChatDrawer() {
           chat coming online
         </p>
         <p className="text-[13px] text-ink-soft">
-          Leer&apos;s conversation engine is being wired up. Check back soon.
+          Ryvlo&apos;s conversation engine is being wired up. Check back soon.
         </p>
       </div>
     </aside>

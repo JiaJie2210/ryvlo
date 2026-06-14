@@ -1,13 +1,13 @@
-# Leer — Data & Sync Architecture (v1)
+# Ryvlo — Data & Sync Architecture (v1)
 
 ## 1. SQLite layer
 
 **Pick: raw `better-sqlite3`, no ORM.** It's synchronous (perfect fit for a single-process localhost app — zero async ceremony, transactions are plain functions), and it matches Jie's existing Hook pattern of hand-written `interface` types mirroring the schema in `lib/db.ts`, which Claude Code edits reliably. Drizzle adds a codegen/migration toolchain and a second schema language for zero benefit at one-user scale.
 
 - **Pragmas on open:** `journal_mode = WAL`, `busy_timeout = 5000`, `foreign_keys = ON`, `synchronous = NORMAL`.
-- **DB file:** `/Users/peex/Desktop/Projects/Self/Leer/data/leer.db` (`data/` gitignored). Project-local keeps everything in one folder Jie can see; WAL sidecar files (`-wal`, `-shm`) live next to it.
+- **DB file:** `/Users/peex/Desktop/Projects/Self/Ryvlo/data/ryvlo.db` (`data/` gitignored). Project-local keeps everything in one folder Jie can see; WAL sidecar files (`-wal`, `-shm`) live next to it.
 - **Migrations:** dependency-free — `lib/db/migrations.ts` exports an ordered array of SQL strings; on boot, run every migration above `PRAGMA user_version`, bump it. Same pattern Hook used for its "v2 CRM columns".
-- **Backups:** nightly in-process job calls better-sqlite3's native online backup `db.backup('data/backups/leer-YYYY-MM-DD.db')`, keep last 14, prune older. Do **not** use plain `cp` (can tear a WAL-mode db mid-checkpoint) and skip litestream — overkill for a Mac that's already in Time Machine.
+- **Backups:** nightly in-process job calls better-sqlite3's native online backup `db.backup('data/backups/ryvlo-YYYY-MM-DD.db')`, keep last 14, prune older. Do **not** use plain `cp` (can tear a WAL-mode db mid-checkpoint) and skip litestream — overkill for a Mac that's already in Time Machine.
 
 Conventions (carried over from Hook): TEXT uuid PKs via `crypto.randomUUID()` for local tables, **external id as PK for mirror tables**, ISO-8601 TEXT timestamps, TEXT status enums with `CHECK`, JSON blobs in `*_json` TEXT columns.
 
@@ -15,7 +15,7 @@ Conventions (carried over from Hook): TEXT uuid PKs via `crypto.randomUUID()` fo
 
 Two classes of table, and the rule that makes everything simple:
 
-- **SOURCE-OF-TRUTH (SOT)** — Leer owns it, user/agent edits it, never overwritten by sync: `clients`, `contacts`, `deals`, `projects`, `tasks`, `notes`, `alerts`, `agent_*`, `action_policies`, `settings`.
+- **SOURCE-OF-TRUTH (SOT)** — Ryvlo owns it, user/agent edits it, never overwritten by sync: `clients`, `contacts`, `deals`, `projects`, `tasks`, `notes`, `alerts`, `agent_*`, `action_policies`, `settings`.
 - **MIRROR** — read-only copy of an external API, sync upserts blindly, edits happen upstream (via agent actions) and flow back on next sync: `invoices`, `payments`, `payment_links` (Stripe), `meetings` (Calendly), `automation_scenarios`/`automation_runs` (Make), `deployments` (Vercel), `error_issues` (Sentry), `emails` (Gmail IMAP). Every mirror keeps `raw_json` + `synced_at`.
 
 The join glue between worlds: mirrors get nullable `client_id`/`project_id` FKs that a small matcher fills (by email domain / Vercel project id / Sentry slug), and projects store their external resource ids.
@@ -214,7 +214,7 @@ Notes on intent:
 
 - **Daily caps are derived, not stored**: `SELECT COUNT(*) FROM agent_actions WHERE action_type=? AND created_at >= date('now') AND status != 'blocked'` against `action_policies.max_per_day`. No counter table to drift.
 - **Undo is data, not code paths scattered everywhere**: every reversible action writes `undo_json` at execution time; the undo endpoint dispatches on `undo_json.kind`. Irreversible actions (sent invoice) get `undo_type='manual_note'` so the feed is honest about it.
-- **Mirror→audit back-references** (`created_by_action_id`, `retried_by_action_id`, etc.) let the UI show "this payment link was created by Leer on Tuesday" inline in the Money module.
+- **Mirror→audit back-references** (`created_by_action_id`, `retried_by_action_id`, etc.) let the UI show "this payment link was created by Ryvlo on Tuesday" inline in the Money module.
 - Apollo/PostHog/Supabase get no dedicated tables in v1 — Apollo writes into `contacts` (`source='apollo'`), Supabase health and PostHog roll into `alerts`/agent-mediated queries, per research brief C.
 
 ## 3. Sync engine
@@ -226,7 +226,7 @@ Notes on intent:
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { startScheduler } = await import('@/lib/sync/engine');
-    startScheduler(); // guards with globalThis.__leerScheduler to survive dev HMR double-imports
+    startScheduler(); // guards with globalThis.__ryvloScheduler to survive dev HMR double-imports
   }
 }
 ```
@@ -246,8 +246,8 @@ Per-source cursor strategy (from brief C): Stripe = last seen event id on `GET /
 **Manual "Sync now":** `POST /api/sync/run` (body: `{ source?: string }`) sets `next_due_at = now` for the source(s) and invokes the tick inline, awaiting it so the UI can refresh on response.
 
 **Lock contention — the single-writer-process rule:**
-- One shared `better-sqlite3` connection, singleton via `globalThis.__leerDb` in `lib/db/index.ts`, used by route handlers, server components, the sync loop, **and agent tool handlers** — which, per the Agent SDK design (brief A), execute inside the Next.js process as custom tool callbacks, not in child processes. Because better-sqlite3 is synchronous, every statement serializes on the one event loop: there is *no* intra-process contention by construction.
-- If any agent work ever does run as a separate OS process (launchd job, Claude Code script), the rule is: **it never opens `leer.db` directly — it calls `localhost:4000` HTTP endpoints.** One writing process, always.
+- One shared `better-sqlite3` connection, singleton via `globalThis.__ryvloDb` in `lib/db/index.ts`, used by route handlers, server components, the sync loop, **and agent tool handlers** — which, per the Agent SDK design (brief A), execute inside the Next.js process as custom tool callbacks, not in child processes. Because better-sqlite3 is synchronous, every statement serializes on the one event loop: there is *no* intra-process contention by construction.
+- If any agent work ever does run as a separate OS process (launchd job, Claude Code script), the rule is: **it never opens `ryvlo.db` directly — it calls `localhost:4000` HTTP endpoints.** One writing process, always.
 - WAL + `busy_timeout=5000` are still set as a seatbelt: WAL lets external *readers* (sqlite3 CLI, Claude Code inspecting data during development, the backup API) coexist safely, and busy_timeout absorbs the rare rule violation instead of throwing `SQLITE_BUSY`.
 
 ## 4. API surface
@@ -289,10 +289,10 @@ Read pattern: **pages are React Server Components reading SQLite directly throug
 **Build order:** `lib/db` (connection + migrations + types) → `sync_state` + engine + Stripe connector end-to-end (proves the cursor/transaction/staleness loop) → remaining connectors (mechanical clones) → CRUD routes → agent choke point + audit feed.
 
 ### Critical Files for Implementation
-- /Users/peex/Desktop/Projects/Self/Leer/lib/db/index.ts — better-sqlite3 singleton (globalThis), pragmas, migration runner
-- /Users/peex/Desktop/Projects/Self/Leer/lib/db/migrations.ts — ordered DDL above, `PRAGMA user_version` tracking
-- /Users/peex/Desktop/Projects/Self/Leer/lib/sync/engine.ts — tick loop, backoff, sync_state handling, backup job
-- /Users/peex/Desktop/Projects/Self/Leer/lib/sync/connectors/stripe.ts — `/v1/events` cursor pattern; template for all other connectors
-- /Users/peex/Desktop/Projects/Self/Leer/app/api/agent/action/route.ts — guardrail choke point (kill switch, policies, caps, audit write)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/db/index.ts — better-sqlite3 singleton (globalThis), pragmas, migration runner
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/db/migrations.ts — ordered DDL above, `PRAGMA user_version` tracking
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/sync/engine.ts — tick loop, backoff, sync_state handling, backup job
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/sync/connectors/stripe.ts — `/v1/events` cursor pattern; template for all other connectors
+- /Users/peex/Desktop/Projects/Self/Ryvlo/app/api/agent/action/route.ts — guardrail choke point (kill switch, policies, caps, audit write)
 
 Reference for conventions: /Users/peex/Desktop/Projects/Self/Hook/src/lib/db.ts (types-mirror-schema, settings KV, uuid/now helpers).

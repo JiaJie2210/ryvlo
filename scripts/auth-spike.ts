@@ -1,5 +1,5 @@
 // Auth spike: prove the Agent SDK runs headless on the existing Claude Code
-// subscription login (Keychain, zero env), with Leer's deterministic options.
+// subscription login (Keychain, zero env), with Ryvlo's deterministic options.
 // Run: npm run auth-spike
 
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -26,7 +26,7 @@ async function main() {
   let ok = false;
 
   for await (const m of query({
-    prompt: 'Reply with exactly: LEER-READY',
+    prompt: 'Reply with exactly: RYVLO-READY',
     options: {
       model: "haiku",
       maxTurns: 1,
@@ -66,7 +66,7 @@ async function main() {
   console.log("  text:", JSON.stringify(gotText.trim()));
   console.log("  wall_ms:", Date.now() - started);
 
-  if (ok && gotText.includes("LEER-READY")) {
+  if (ok && gotText.includes("RYVLO-READY")) {
     console.log("\nPASS: subscription auth + deterministic options verified.");
   } else {
     console.error("\nFAIL: query did not complete as expected.");

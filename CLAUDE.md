@@ -1,6 +1,6 @@
-# Leer — all-in-one Jarvis dashboard for Jie's solo agency
+# Ryvlo — all-in-one Jarvis dashboard for Jie's solo agency
 
-Single-user Next.js app on `localhost:4000`. Tracks the whole agency (CRM, projects, ops, money) in SQLite and runs **Leer**, a full-auto agent on the Claude Agent SDK, with guardrails. Claymorphism 3D UI.
+Single-user Next.js app on `localhost:4000`. Tracks the whole agency (CRM, projects, ops, money) in SQLite and runs **Ryvlo**, a full-auto agent on the Claude Agent SDK, with guardrails. Claymorphism 3D UI.
 
 **Design canon lives in `docs/design/`** — read the relevant file before changing that area:
 04 data/sync · 05 agent core · 06 UI system · 07/08 critiques (known traps) · 09 SDK verified facts (ignore 01, it's superseded).
@@ -16,7 +16,7 @@ Single-user Next.js app on `localhost:4000`. Tracks the whole agency (CRM, proje
 7. **Refunds are prepare-only, forever in v1.** No tool calls `POST /v1/refunds`.
 8. **Direct email send only to contacts with `auto_email_ok=1`** (UI-set only). Everyone else auto-downgrades to draft. Free-mail domains (gmail/outlook/yahoo/etc.) never match clients by domain.
 9. **Undo only where verified clean** (delete Gmail draft, deactivate payment link, Sentry unresolve, local soft-delete restore). Everything else is `manual_note` with honest copy.
-10. **External processes never open `data/leer.db` directly** — they call localhost HTTP. One writing process.
+10. **External processes never open `data/ryvlo.db` directly** — they call localhost HTTP. One writing process.
 11. **Untrusted text** (email bodies, Sentry titles, invitee names) reaches the agent only via read tools that wrap content in `<untrusted>` delimiters. Scheduled-run prompts carry metadata only.
 
 ## Stack & conventions
@@ -30,4 +30,4 @@ Next.js 16 / React 19 / Tailwind v4 (`@theme` in `app/globals.css`, NO tailwind.
 
 ## Run
 
-`npm run dev` (port 4000, scheduler OFF — use the "tick now" dev button) · `npm run leer` = build + start with scheduler ON. `LEER_PORT` overrides. DB file: `data/leer.db` (gitignored, chmod 600 dir).
+`npm run dev` (port 4000, scheduler OFF — use the "tick now" dev button) · `npm run ryvlo` = build + start with scheduler ON. `RYVLO_PORT` overrides. DB file: `data/ryvlo.db` (gitignored, chmod 600 dir).

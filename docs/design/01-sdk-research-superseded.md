@@ -1,8 +1,8 @@
-Based on my research, here's the comprehensive brief on the Claude Agent SDK for Leer:
+Based on my research, here's the comprehensive brief on the Claude Agent SDK for Ryvlo:
 
 ---
 
-# LEER — Claude Agent SDK Architecture Brief
+# RYVLO — Claude Agent SDK Architecture Brief
 
 ## FACTS (Verified from Documentation)
 
@@ -57,9 +57,9 @@ const stream = await client.messages.stream({
 
 **Why:** Claude Code's authentication is session-bound to the IDE and uses OAuth tokens managed by the IDE's keychain. The Agent SDK, running as a headless Node.js process, has no access to Claude Code's session context or keychain.
 
-**For Leer's architecture:** Jie will need to:
+**For Ryvlo's architecture:** Jie will need to:
 1. Obtain an **API key** from https://console.anthropic.com (linked to his Claude subscription account)
-2. Store it as `ANTHROPIC_API_KEY` in his local machine (e.g., `.env` file in the Leer project, or shell profile)
+2. Store it as `ANTHROPIC_API_KEY` in his local machine (e.g., `.env` file in the Ryvlo project, or shell profile)
 3. Pass it to the SDK at initialization
 
 **No automatic bridge exists** between Claude Code (IDE) login and Agent SDK (Node.js process). This is a hard constraint.
@@ -105,12 +105,12 @@ const response = await client.beta.messages.create({
 - Requires manual MCP client setup with `@modelcontextprotocol/sdk`
 - Not directly supported in the Messages API; requires wrapper code
 
-#### **CRITICAL CONSTRAINT FOR LEER:**
+#### **CRITICAL CONSTRAINT FOR RYVLO:**
 Jie's connectors (Gmail, Stripe, Calendly, etc.) are **Claude Code IDE connectors** — they live inside Claude Code's OAuth context and are NOT accessible to headless Agent SDK runs. 
 
 **This means:**
 - Headless Agent SDK runs cannot reuse those Claude Code connectors
-- To use those services from Leer's Agent, Jie must either:
+- To use those services from Ryvlo's Agent, Jie must either:
   1. **Deploy his own MCP servers** that wrap those services (with separate OAuth setup)
   2. **Use Anthropic-provided tools** (web_search, code_execution, bash, etc.) if applicable
   3. **Implement custom tool handlers** in the Node.js app that call Stripe/Gmail/Calendly APIs directly (using stored API keys, not Claude Code's OAuth tokens)
@@ -193,7 +193,7 @@ export async function POST(req: NextRequest) {
 1. **In-process cron (Node.js library):**
    - Use `node-cron` or `node-schedule` npm packages
    - Runs in the same process as your Next.js app
-   - Simplest for Leer; suitable for localhost-only, single-user
+   - Simplest for Ryvlo; suitable for localhost-only, single-user
    - Example: `cron.schedule('0 9 * * *', () => agent.runDaily())`
 
 2. **launchd (macOS native):**
@@ -203,10 +203,10 @@ export async function POST(req: NextRequest) {
 
 3. **Claude Code scheduled tasks:**
    - The `/schedule` command in Claude Code can run scripts on a cron schedule
-   - Could trigger Leer's API endpoints via HTTP calls
+   - Could trigger Ryvlo's API endpoints via HTTP calls
    - Not directly supported by Agent SDK
 
-**For Leer:** Start with **in-process cron** (`node-cron`) — zero setup, works localhost, easy to test. Graduate to **launchd** if Leer outlives the Next.js process.
+**For Ryvlo:** Start with **in-process cron** (`node-cron`) — zero setup, works localhost, easy to test. Graduate to **launchd** if Ryvlo outlives the Next.js process.
 
 ---
 
@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
 4. **MCP OAuth token refresh in headless mode?**
    - Docs mention "API consumers are expected to handle OAuth flow and obtain tokens prior to making the API call, and to refresh tokens as needed"
    - No built-in refresh mechanism in the SDK — your app must track and refresh tokens
-   - Critical for long-running Leer (e.g., if a Gmail MCP server needs a fresh token)
+   - Critical for long-running Ryvlo (e.g., if a Gmail MCP server needs a fresh token)
 
 5. **Managed Agents API vs. Messages API for scheduled/autonomous runs?**
    - Separate "Managed Agents API" exists (requires `managed-agents-2026-04-01` beta header)
@@ -239,18 +239,18 @@ export async function POST(req: NextRequest) {
 
 ---
 
-## RECOMMENDED PATTERN FOR LEER
+## RECOMMENDED PATTERN FOR RYVLO
 
 ### Architecture
 
 ```
-Leer (Next.js on localhost:4000)
+Ryvlo (Next.js on localhost:4000)
   ├─ API routes (app/api/agent/*)
   │   ├─ POST /api/agent/query         (single-shot)
   │   ├─ POST /api/agent/run-action    (full-auto action, with audit log)
   │   └─ GET  /api/agent/audit         (activity feed, reversals)
   │
-  ├─ SQLite DB (leer.db, on disk)
+  ├─ SQLite DB (ryvlo.db, on disk)
   │   ├─ actions table (id, type, status, input, output, result, timestamp, user_id)
   │   ├─ action_configs (action_type, enabled, max_daily, description)
   │   ├─ audit_log (id, action_id, event, details, timestamp)
@@ -348,7 +348,7 @@ export async function POST(req: NextRequest) {
   const { actionType, ...input } = await req.json();
   
   // Check kill switch
-  if (!process.env.LEER_AGENT_ENABLED) {
+  if (!process.env.RYVLO_AGENT_ENABLED) {
     return NextResponse.json({ error: "Agent disabled" }, { status: 403 });
   }
   

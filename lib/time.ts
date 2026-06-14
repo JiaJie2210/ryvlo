@@ -10,7 +10,7 @@ export function nowIso(): string {
 }
 
 /** Timezone for business-day math: settings override, else the Mac's TZ. */
-export function leerTimezone(): string {
+export function ryvloTimezone(): string {
   try {
     const row = db
       .prepare("SELECT value FROM settings WHERE key = 'timezone'")
@@ -55,7 +55,7 @@ function tzOffsetMs(tz: string, d: Date): number {
  * [start, end) of the local calendar day containing `at` (default: now),
  * as UTC ISO strings — ready to be passed to SQL `WHERE created_at >= ? AND created_at < ?`.
  */
-export function dayBoundsUtc(at: Date = new Date(), tz: string = leerTimezone()): {
+export function dayBoundsUtc(at: Date = new Date(), tz: string = ryvloTimezone()): {
   startUtc: string;
   endUtc: string;
 } {
@@ -77,7 +77,7 @@ export function dayBoundsUtc(at: Date = new Date(), tz: string = leerTimezone())
 }
 
 /** Local hour (0-23) and ISO weekday (1=Mon..7=Sun) right now — for the scheduler. */
-export function localNow(tz: string = leerTimezone()): {
+export function localNow(tz: string = ryvloTimezone()): {
   hour: number;
   minute: number;
   isoWeekday: number;
@@ -99,7 +99,7 @@ export function localNow(tz: string = leerTimezone()): {
 }
 
 /** N business days (Mon-Fri) before now, as UTC ISO — for chase cooldowns. */
-export function businessDaysAgoUtc(n: number, tz: string = leerTimezone()): string {
+export function businessDaysAgoUtc(n: number, tz: string = ryvloTimezone()): string {
   let d = new Date();
   let remaining = n;
   while (remaining > 0) {

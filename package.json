@@ -1,13 +1,13 @@
 {
-  "name": "leer",
+  "name": "ryvlo",
   "version": "0.1.0",
   "private": true,
-  "description": "Leer — all-in-one Jarvis dashboard for Jie's solo agency",
+  "description": "Ryvlo — all-in-one Jarvis dashboard for Jie's solo agency",
   "scripts": {
     "dev": "next dev -p 4000",
     "build": "next build",
-    "start": "LEER_SCHEDULER=1 next start -p 4000",
-    "leer": "next build && LEER_SCHEDULER=1 next start -p 4000",
+    "start": "RYVLO_SCHEDULER=1 next start -p 4000",
+    "ryvlo": "next build && RYVLO_SCHEDULER=1 next start -p 4000",
     "lint": "eslint",
     "auth-spike": "tsx scripts/auth-spike.ts",
     "gateway-test": "tsx scripts/gateway-test.ts"

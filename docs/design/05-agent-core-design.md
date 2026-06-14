@@ -1,8 +1,8 @@
-# Leer Agent Core — Architecture Design
+# Ryvlo Agent Core — Architecture Design
 
 ## 0. Ground-truth corrections to Research Brief A (verified against current Agent SDK docs)
 
-Brief A conflated the base API SDK (`@anthropic-ai/sdk`) with the **Claude Agent SDK**. The actual brain for Leer is:
+Brief A conflated the base API SDK (`@anthropic-ai/sdk`) with the **Claude Agent SDK**. The actual brain for Ryvlo is:
 
 - **Package:** `@anthropic-ai/claude-agent-sdk` (TypeScript). It embeds the Claude Code agent loop (bundled native binary, e.g. `@anthropic-ai/claude-agent-sdk-darwin-arm64`) and runs it headless in-process via `query({ prompt, options })` → async generator of `SDKMessage`s.
 - **Auth — the locked decision IS achievable.** Three supported methods: `ANTHROPIC_API_KEY`, **`CLAUDE_CODE_OAUTH_TOKEN` (Claude Code subscription)**, or Claude Code's own login. Jie runs `claude setup-token` once, pastes the resulting token into `.env.local` as `CLAUDE_CODE_OAUTH_TOKEN`. No console API key, billed against his subscription. Brief A's "hard constraint" is wrong.
@@ -10,7 +10,7 @@ Brief A conflated the base API SDK (`@anthropic-ai/sdk`) with the **Claude Agent
 - **Custom tools are in-process:** `createSdkMcpServer({ name, tools: [tool(name, desc, zodSchema, handler)] })` passed via `options.mcpServers` with `type: "sdk"`. No separate MCP processes, no STDIO plumbing. Tool handlers are plain async TypeScript functions inside the Next.js process.
 - **Sessions persist to disk and resume:** capture `session_id` from the init system message; pass `options.resume = sessionId` later. Survives Next.js restarts. `listSessions()` / `getSessionMessages()` exist for history.
 - **Full-auto:** `permissionMode: "bypassPermissions"` + `allowDangerouslySkipPermissions: true`, with `canUseTool` and `disallowedTools` still enforceable on top — which is exactly where guardrails live.
-- **Claude Code IDE connectors (the OAuth Gmail/Stripe/etc. MCPs)** are still not reliably reusable headless — set `settingSources: []` so the SDK loads *nothing* from his Claude Code config, and give Leer its own deterministic tool surface (per Brief C, every service has a 2-minute token). One verification spike at build time: check the exact `HookCallback` signature in `code.claude.com/docs/en/agent-sdk/typescript` (the matcher/callback field names, not the concept, need confirming).
+- **Claude Code IDE connectors (the OAuth Gmail/Stripe/etc. MCPs)** are still not reliably reusable headless — set `settingSources: []` so the SDK loads *nothing* from his Claude Code config, and give Ryvlo its own deterministic tool surface (per Brief C, every service has a 2-minute token). One verification spike at build time: check the exact `HookCallback` signature in `code.claude.com/docs/en/agent-sdk/typescript` (the matcher/callback field names, not the concept, need confirming).
 
 ---
 
@@ -37,16 +37,16 @@ One `conversations` row per chat thread: `{ id, sdk_session_id, title, updated_a
 - A single eternal session would bloat context and make the kill switch awkward (you'd have to keep an interrupt handle alive). Per-turn `query()` + resume gives a natural checkpoint between turns where guardrail state is re-read.
 - One conversation list in the UI sidebar ≈ Claude.ai mental model. Scheduled runs (§4) use *fresh* sessions, never the chat session.
 
-**Concurrency:** single user, so a global in-process mutex in `lib/agent/runner.ts` (a simple promise chain). If a run is in flight, the chat route returns 409 with "Leer is busy — interrupt?" and the UI offers an Interrupt button (`POST /api/agent/interrupt` → stored `AbortController.abort()` + `query.interrupt()`). This also makes cap checks race-free for free.
+**Concurrency:** single user, so a global in-process mutex in `lib/agent/runner.ts` (a simple promise chain). If a run is in flight, the chat route returns 409 with "Ryvlo is busy — interrupt?" and the UI offers an Interrupt button (`POST /api/agent/interrupt` → stored `AbortController.abort()` + `query.interrupt()`). This also makes cap checks race-free for free.
 
 ### How dashboard data gets into context — both mechanisms, split by volatility
 
 1. **State snapshot (per-turn, ~400–700 tokens).** `lib/agent/snapshot.ts` builds a compact text block from SQLite: date/time, kill-switch & dry-run state, counts (overdue invoices + total $, failed Make scenarios, today's meetings, unresolved Sentry issues, today's action counts vs caps). Prepended to the **user prompt** (never the system prompt — keeps the system prompt byte-stable for prompt caching).
-2. **`leer-data` read tools (on-demand depth).** In-process MCP server with typed read tools: `list_clients`, `get_client(name)`, `list_invoices(status)`, `list_meetings(range)`, `list_failed_scenarios()`, `list_recent_actions(limit)`, plus one escape hatch `query_db(sql)` that opens SQLite **read-only** (`new Database(path, { readonly: true })`) and rejects anything that isn't a single SELECT. The snapshot tells Leer what exists; the tools let it drill in. No giant data dump in the prompt.
+2. **`ryvlo-data` read tools (on-demand depth).** In-process MCP server with typed read tools: `list_clients`, `get_client(name)`, `list_invoices(status)`, `list_meetings(range)`, `list_failed_scenarios()`, `list_recent_actions(limit)`, plus one escape hatch `query_db(sql)` that opens SQLite **read-only** (`new Database(path, { readonly: true })`) and rejects anything that isn't a single SELECT. The snapshot tells Ryvlo what exists; the tools let it drill in. No giant data dump in the prompt.
 
 ### Restricting the built-in Claude Code tools
 
-Chat runs get: `systemPrompt: LEER_SYSTEM_PROMPT` (custom string, **not** the `claude_code` preset — Leer is an ops Jarvis, not a coding agent), `settingSources: []`, `disallowedTools: ['Bash','Edit','Write','NotebookEdit','Task','WebFetch']` (keep `WebSearch` if desired), `allowedTools` = the full `mcp__leer__*` + `mcp__leer-data__*` set so nothing prompts. `model: 'sonnet'` for chat (fast, cheap on subscription limits); morning brief can use `'opus'`.
+Chat runs get: `systemPrompt: RYVLO_SYSTEM_PROMPT` (custom string, **not** the `claude_code` preset — Ryvlo is an ops Jarvis, not a coding agent), `settingSources: []`, `disallowedTools: ['Bash','Edit','Write','NotebookEdit','Task','WebFetch']` (keep `WebSearch` if desired), `allowedTools` = the full `mcp__ryvlo__*` + `mcp__ryvlo-data__*` set so nothing prompts. `model: 'sonnet'` for chat (fast, cheap on subscription limits); morning brief can use `'opus'`.
 
 ### Streaming to the browser
 
@@ -101,7 +101,7 @@ export async function execute(ctx: {
   undo?: UndoDescriptor;             // how to reverse it (see §3)
 }): Promise<ToolResult> {
   const s = settings.read();                                   // fresh from SQLite, no cache
-  if (s.killSwitch) return deny('Leer is paused (kill switch).');
+  if (s.killSwitch) return deny('Ryvlo is paused (kill switch).');
   if (!s.actions[ctx.actionType]?.enabled) return deny(`${ctx.actionType} is disabled.`);
   const cap = checkCaps(ctx, s);                               // COUNT/SUM over agent_actions for today
   if (!cap.ok) return deny(cap.reason);                        // e.g. 'Daily send cap (10) reached.'
@@ -123,13 +123,13 @@ Key properties: denials are returned as **tool results** (the model sees "Daily 
 Tool definitions live in `lib/agent/tools/` (one file per service), assembled in `lib/agent/mcp.ts`:
 
 ```ts
-export const leerActions = createSdkMcpServer({
-  name: 'leer',
+export const ryvloActions = createSdkMcpServer({
+  name: 'ryvlo',
   tools: [gmailDraft, gmailSend, stripePaymentLink, stripeSendInvoice,
           stripePrepareRefund, calendlySingleUseLink, makeRetryDlq,
           makeRunScenario, vercelRedeploy, sentryAck],
 });
-export const leerData = createSdkMcpServer({ name: 'leer-data', tools: readTools });
+export const ryvloData = createSdkMcpServer({ name: 'ryvlo-data', tools: readTools });
 ```
 
 Tool descriptions must be **prescriptive about when to act** (current Opus models under-reach for tools): e.g. `stripe_send_invoice`: "Call this when work is delivered and no invoice exists, or when Jie asks. Amounts are in cents. Hard cap enforced server-side — if denied, tell Jie instead of retrying."
@@ -192,7 +192,7 @@ Rendered as a fat clay toggle pinned in the chrome of every page. Flipping it ne
 
 ## 4. Proactive Jarvis
 
-**Scheduler:** `node-cron` registered in `instrumentation.ts` (runs once per Next.js server boot; guard with a `globalThis.__leerCron` flag against dev double-registration). No launchd in v1 — Leer's premise is "the app is running on localhost."
+**Scheduler:** `node-cron` registered in `instrumentation.ts` (runs once per Next.js server boot; guard with a `globalThis.__ryvloCron` flag against dev double-registration). No launchd in v1 — Ryvlo's premise is "the app is running on localhost."
 
 | Run | Cron | Session | allowedTools | maxTurns | Behavior |
 |---|---|---|---|---|---|
@@ -209,7 +209,7 @@ Rendered as a fat clay toggle pinned in the chrome of every page. Flipping it ne
 Frozen string in `lib/agent/prompts.ts` (stable bytes → prompt cache; all volatile state goes in the per-turn snapshot):
 
 ```
-You are Leer, the operations agent for Jie's one-person agency (CRM setups,
+You are Ryvlo, the operations agent for Jie's one-person agency (CRM setups,
 websites, automations for clients). You run inside Jie's private dashboard on
 his Mac. You are the only employee besides him.
 
@@ -218,7 +218,7 @@ what you did, to whom, the amount or link. No preamble, no hedging, no
 "I'd be happy to". Plain text, no emoji. If you did nothing, say why in one line.
 
 OPERATING RULES
-1. Facts come from tools, not memory. Check leer-data before claiming any
+1. Facts come from tools, not memory. Check ryvlo-data before claiming any
    number, date, or status.
 2. Guardrails are server-side. If a tool returns a denial (cap, toggle, kill
    switch, dry-run), do not retry or work around it — report it and move on.
@@ -250,8 +250,8 @@ attention"; use tools for the details.
 6. Week 1 in `dryRun: true`; flip after reviewing the feed.
 
 ### Critical Files for Implementation
-- /Users/peex/Desktop/Projects/Self/Leer/lib/agent/gateway.ts — kill switch, toggles, caps, allowlist-downgrade, audit-before-execute, undo dispatch (the single choke point)
-- /Users/peex/Desktop/Projects/Self/Leer/lib/agent/runner.ts — `query()` wrapper: options assembly (systemPrompt, settingSources:[], disallowedTools, mcpServers, hooks), resume handling, mutex, AbortController, SDKMessage→SSE translation
-- /Users/peex/Desktop/Projects/Self/Leer/app/api/agent/chat/route.ts — SSE streaming endpoint (Node runtime), conversation/session persistence
-- /Users/peex/Desktop/Projects/Self/Leer/lib/agent/tools/index.ts — `createSdkMcpServer` assemblies (`leer` write tools + `leer-data` read tools) with Zod schemas and prescriptive descriptions
-- /Users/peex/Desktop/Projects/Self/Leer/lib/db.ts — SQLite schema + typed query helpers (`agent_runs`, `agent_actions`, `agent_settings`, `conversations`, `alerts`, `briefs`)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/agent/gateway.ts — kill switch, toggles, caps, allowlist-downgrade, audit-before-execute, undo dispatch (the single choke point)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/agent/runner.ts — `query()` wrapper: options assembly (systemPrompt, settingSources:[], disallowedTools, mcpServers, hooks), resume handling, mutex, AbortController, SDKMessage→SSE translation
+- /Users/peex/Desktop/Projects/Self/Ryvlo/app/api/agent/chat/route.ts — SSE streaming endpoint (Node runtime), conversation/session persistence
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/agent/tools/index.ts — `createSdkMcpServer` assemblies (`ryvlo` write tools + `ryvlo-data` read tools) with Zod schemas and prescriptive descriptions
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/db.ts — SQLite schema + typed query helpers (`agent_runs`, `agent_actions`, `agent_settings`, `conversations`, `alerts`, `briefs`)

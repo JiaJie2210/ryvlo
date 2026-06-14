@@ -1,8 +1,8 @@
-# Leer Integration Strategy — Sync Engine Research (verified June 2026)
+# Ryvlo Integration Strategy — Sync Engine Research (verified June 2026)
 
 ## Summary Table
 
-| Service | Auth type (exact) | Setup effort (1–5) | Key endpoints for Leer | Recommended sync path |
+| Service | Auth type (exact) | Setup effort (1–5) | Key endpoints for Ryvlo | Recommended sync path |
 |---|---|---|---|---|
 | **Stripe** | Secret or Restricted API key — Dashboard → Developers → API keys | 1 | `GET /v1/events` (changes feed), `GET /v1/invoices`, `GET /v1/payment_links`, `POST /v1/payment_links`, `POST /v1/invoices/{id}/send` | **DIRECT API** |
 | **Gmail** | No simple API token. Fallback: **App Password** (16-char, Google Account → Security → 2-Step Verification → App passwords) — IMAP/SMTP only, NOT the REST API | 2 | IMAP `INBOX` fetch since last UID; SMTP send; IMAP APPEND to `[Gmail]/Drafts` | **HYBRID: DIRECT via IMAP** (read sync) + **AGENT-MEDIATED** (drafts/actions via already-connected Gmail MCP) |
@@ -25,11 +25,11 @@
 
 **Make.com** — Token is zone-bound: must use the matching base URL (`eu1`/`us1`/`us2.make.com/api/v2`), header `Authorization: Token {token}`. Verified rate limits: Core 60/min, Pro 120/min, Teams 240/min (check `license.apiLimit` via `GET /organizations/{id}`). The "re-run failed scenario" action maps to the **incomplete executions (DLQ) API**: `GET /dlqs?scenarioId=` → `POST /dlqs/{dlqId}/retry` (or `POST /dlqs/retry` bulk). Pagination is `pg[offset]`/`pg[limit]` style.
 
-**Vercel** — Verified: redeploy = `POST /v13/deployments` with body `{"deploymentId": "dpl_..."}` — exactly the action Leer needs. Token is a plain bearer token; rate limits surfaced via `X-RateLimit-*` headers, thousands/min — no concern. `GET /v6/deployments` supports `since`/`until` + `limit` for incremental polling.
+**Vercel** — Verified: redeploy = `POST /v13/deployments` with body `{"deploymentId": "dpl_..."}` — exactly the action Ryvlo needs. Token is a plain bearer token; rate limits surfaced via `X-RateLimit-*` headers, thousands/min — no concern. `GET /v6/deployments` supports `since`/`until` + `limit` for incremental polling.
 
 **Sentry** — Note the project-level issues endpoint is deprecated in favor of the **organization-level** `GET /api/0/organizations/{org}/issues/` (supports `query=is:unresolved`, `statsPeriod`). Cursor pagination via `Link` headers. "Acknowledge/resolve" is a simple `PUT` on the issue. User Auth Token is fine for single-user; scopes selected at creation (`event:read`, `event:write`, `org:read`).
 
-**Supabase** — PAT trivially created; Management API rate limit is 60–120 req/min per user (docs show both; either is ample). Leer only needs it for client-project health pings (`/v1/projects/{ref}/health`) — hourly is enough. Per-project data access (if ever needed) would use each project's secret/service key with PostgREST, but that's out of scope for v1 dashboards.
+**Supabase** — PAT trivially created; Management API rate limit is 60–120 req/min per user (docs show both; either is ample). Ryvlo only needs it for client-project health pings (`/v1/projects/{ref}/health`) — hourly is enough. Per-project data access (if ever needed) would use each project's secret/service key with PostgREST, but that's out of scope for v1 dashboards.
 
 **Cloudflare** — Token creation is easy but *scoping* the token (account/zone/permission picker) is the most confusing UX of the ten, and the useful ops signal (Workers error rates) lives in the **GraphQL Analytics API**, not simple REST. Global limit 1,200 req/5 min. Given his Cloudflare MCP is already connected, the pragmatic call: no scheduled sync in v1 — let agent runs query it on demand when investigating an ops alert.
 
@@ -47,9 +47,9 @@
 Sources: [Stripe rate limits](https://docs.stripe.com/rate-limits), [Gmail app passwords](https://support.google.com/mail/answer/185833), [Gmail App Password gotchas (Nylas)](https://cli.nylas.com/guides/gmail-app-password-setup), [Calendly API rate limits](https://developer.calendly.com/api-docs/edca8074633f8-api-rate-limits), [Make rate limiting](https://developers.make.com/api-documentation/getting-started/rate-limiting), [Make incomplete executions](https://developers.make.com/api-documentation/api-reference/incomplete-executions), [Vercel create deployment](https://vercel.com/docs/rest-api/reference/endpoints/deployments/create-a-new-deployment), [Vercel access tokens](https://vercel.com/kb/guide/how-do-i-use-a-vercel-api-access-token), [Sentry auth tokens](https://docs.sentry.io/account/auth-tokens/), [Sentry list issues](https://docs.sentry.io/api/events/list-a-projects-issues/), [Supabase Management API](https://supabase.com/docs/reference/api/introduction), [Cloudflare API limits](https://developers.cloudflare.com/fundamentals/api/reference/limits/), [Apollo create API key](https://docs.apollo.io/docs/create-api-key), [Apollo list deals](https://docs.apollo.io/reference/list-all-deals), [PostHog API](https://posthog.com/docs/api), [PostHog queries](https://posthog.com/docs/api/queries)
 
 ### Critical Files for Implementation
-(Project does not exist yet — these are the proposed files this research feeds into, at /Users/peex/Desktop/Projects/Self/Leer)
-- /Users/peex/Desktop/Projects/Self/Leer/lib/sync/engine.ts — scheduler loop, per-service cadence, `sync_state` cursor handling
-- /Users/peex/Desktop/Projects/Self/Leer/lib/sync/connectors/stripe.ts — `/v1/events` incremental poll pattern (template for the other DIRECT connectors in the same dir)
-- /Users/peex/Desktop/Projects/Self/Leer/lib/sync/connectors/gmail-imap.ts — App Password IMAP reader (only non-REST connector)
-- /Users/peex/Desktop/Projects/Self/Leer/lib/secrets.ts — token storage + provider deep-link metadata for the onboarding screen
-- /Users/peex/Desktop/Projects/Self/Leer/lib/agent/mcp-config.ts — Agent SDK MCP wiring for the AGENT-MEDIATED lane (Gmail actions, Cloudflare/Apollo on-demand)
+(Project does not exist yet — these are the proposed files this research feeds into, at /Users/peex/Desktop/Projects/Self/Ryvlo)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/sync/engine.ts — scheduler loop, per-service cadence, `sync_state` cursor handling
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/sync/connectors/stripe.ts — `/v1/events` incremental poll pattern (template for the other DIRECT connectors in the same dir)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/sync/connectors/gmail-imap.ts — App Password IMAP reader (only non-REST connector)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/secrets.ts — token storage + provider deep-link metadata for the onboarding screen
+- /Users/peex/Desktop/Projects/Self/Ryvlo/lib/agent/mcp-config.ts — Agent SDK MCP wiring for the AGENT-MEDIATED lane (Gmail actions, Cloudflare/Apollo on-demand)

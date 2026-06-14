@@ -1,6 +1,6 @@
 "use client";
 
-import { Leer } from "@/components/mascot/Leer";
+import { Ryvlo } from "@/components/mascot/Ryvlo";
 import { ClayButton } from "@/components/ui/Clay";
 import { useAgent } from "@/components/agent/AgentContext";
 
@@ -17,7 +17,7 @@ export function EmptyState({ title, description, actionLabel, onAction }: EmptyS
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-      <Leer state={state} size={96} />
+      <Ryvlo state={state} size={96} />
       <div className="flex flex-col gap-1.5">
         <h3 className="font-display text-[17px] font-extrabold text-ink">{title}</h3>
         {description && (

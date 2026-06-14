@@ -1,4 +1,4 @@
-// Canonical Leer schema — the single source of truth (docs/design/04 merged with
+// Canonical Ryvlo schema — the single source of truth (docs/design/04 merged with
 // 05's gateway semantics + 07/08 critique fixes). Ordered migrations; on boot,
 // every entry above PRAGMA user_version runs in one transaction, then the
 // version is bumped. Never edit a shipped migration — append a new one.
@@ -6,7 +6,7 @@
 export const migrations: string[] = [
   // ===== v1: full Phase 1 schema =====
   `
--- ============ SOURCE OF TRUTH (Leer owns; sync never edits) ============
+-- ============ SOURCE OF TRUTH (Ryvlo owns; sync never edits) ============
 
 CREATE TABLE clients (
   id TEXT PRIMARY KEY,

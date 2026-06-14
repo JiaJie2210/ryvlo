@@ -12,17 +12,17 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { Leer } from "@/components/mascot/Leer";
+import { Ryvlo } from "@/components/mascot/Ryvlo";
 import { KillSwitch } from "@/components/agent/KillSwitch";
 import { useAgent } from "@/components/agent/AgentContext";
 
 /** Window event the mascot button dispatches; ChatDrawer listens for it. */
-const CHAT_TOGGLE_EVENT = "leer:toggle-chat";
+const CHAT_TOGGLE_EVENT = "ryvlo:toggle-chat";
 
-type DockTint = "leer" | "crm" | "projects" | "ops" | "money" | "ink";
+type DockTint = "ryvlo" | "crm" | "projects" | "ops" | "money" | "ink";
 
 const ACTIVE_ICON: Record<DockTint, string> = {
-  leer: "text-leer-500",
+  ryvlo: "text-ryvlo-500",
   crm: "text-crm",
   projects: "text-projects",
   ops: "text-ops",
@@ -31,7 +31,7 @@ const ACTIVE_ICON: Record<DockTint, string> = {
 };
 
 const PILL_BG: Record<DockTint, string> = {
-  leer: "bg-leer-500",
+  ryvlo: "bg-ryvlo-500",
   crm: "bg-crm",
   projects: "bg-projects",
   ops: "bg-ops",
@@ -88,25 +88,25 @@ export function Dock() {
 
   return (
     <nav
-      aria-label="Leer navigation"
+      aria-label="Ryvlo navigation"
       className="clay-float fixed bottom-4 left-4 top-4 z-30 flex w-[84px] flex-col items-center gap-3 py-5"
     >
       {/* Mascot button — the app logo; click toggles the chat drawer */}
       <button
         type="button"
-        aria-label="Talk to Leer"
-        title="Talk to Leer"
+        aria-label="Talk to Ryvlo"
+        title="Talk to Ryvlo"
         onClick={() => window.dispatchEvent(new CustomEvent(CHAT_TOGGLE_EVENT))}
         className="clay-pressable flex h-14 w-14 items-center justify-center rounded-full"
       >
-        <Leer state={state} size={56} />
+        <Ryvlo state={state} size={56} />
       </button>
 
       {/* Divider */}
       <span className="h-0.5 w-8 rounded-full bg-clay-3" />
 
       {/* Module dock items */}
-      <DockItem href="/" icon={Sparkles} tint="leer" label="Home" />
+      <DockItem href="/" icon={Sparkles} tint="ryvlo" label="Home" />
       <DockItem href="/crm" icon={Users} tint="crm" label="CRM" />
       <DockItem href="/projects" icon={SquareKanban} tint="projects" label="Projects" />
       <DockItem href="/ops" icon={Activity} tint="ops" label="Ops" />

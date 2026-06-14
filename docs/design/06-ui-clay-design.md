@@ -1,4 +1,4 @@
-# Leer — Claymorphism 3D Design Specification
+# Ryvlo — Claymorphism 3D Design Specification
 
 "Ultra realistic but cartoon." Everything below is buildable with Tailwind v4 `@theme` + `@utility`, React 19, inline SVG, and zero 3D libraries. Values are final — no further design decisions needed.
 
@@ -8,7 +8,7 @@
 
 ### 1.1 Color Palette
 
-The world of Leer is a soft lavender-putty desk on which clay objects sit. Shadows are **never black** — they are tinted with the canvas hue (`rgba(76, 66, 128, …)`), which is what sells the "realistic clay under warm studio light" effect.
+The world of Ryvlo is a soft lavender-putty desk on which clay objects sit. Shadows are **never black** — they are tinted with the canvas hue (`rgba(76, 66, 128, …)`), which is what sells the "realistic clay under warm studio light" effect.
 
 | Role | Token | Hex | Use |
 |---|---|---|---|
@@ -20,10 +20,10 @@ The world of Leer is a soft lavender-putty desk on which clay objects sit. Shado
 | Ink | `ink` | `#2D2A45` | Headings, primary text (warm plum-navy, not black) |
 | Ink soft | `ink-soft` | `#6E6A8F` | Secondary text, labels |
 | Ink faint | `ink-faint` | `#A7A3C2` | Placeholders, timestamps |
-| **Leer brand / mascot** | `leer` | `#7C5CFF` | Mascot body, chat, focus rings, ⌘K |
-| Leer light | `leer-300` | `#B3A1FF` | Mascot highlights, thinking dots |
-| Leer deep | `leer-600` | `#6847E8` | Button pressed, links |
-| Leer soft | `leer-soft` | `#ECE7FF` | Chat bubble fill, selected states |
+| **Ryvlo brand / mascot** | `ryvlo` | `#7C5CFF` | Mascot body, chat, focus rings, ⌘K |
+| Ryvlo light | `ryvlo-300` | `#B3A1FF` | Mascot highlights, thinking dots |
+| Ryvlo deep | `ryvlo-600` | `#6847E8` | Button pressed, links |
+| Ryvlo soft | `ryvlo-soft` | `#ECE7FF` | Chat bubble fill, selected states |
 
 **Module accents** (each gets `DEFAULT` / `-deep` / `-soft`; `-deep` is the only one used as text color, always on `-soft` backgrounds, to keep AA contrast):
 
@@ -78,10 +78,10 @@ Wells (pressed surfaces) invert layers 3 & 4 and drop the outer shadows.
   --color-clay-3: #E4E0F2;
 
   /* ===== Brand / mascot ===== */
-  --color-leer-300: #B3A1FF;
-  --color-leer-500: #7C5CFF;
-  --color-leer-600: #6847E8;
-  --color-leer-soft: #ECE7FF;
+  --color-ryvlo-300: #B3A1FF;
+  --color-ryvlo-500: #7C5CFF;
+  --color-ryvlo-600: #6847E8;
+  --color-ryvlo-soft: #ECE7FF;
 
   /* ===== Module accents ===== */
   --color-crm: #FF7A68;      --color-crm-deep: #C9402F;      --color-crm-soft: #FFE6E1;
@@ -212,9 +212,9 @@ A floating vertical clay slab (not a full-height flat sidebar — it must look l
 - Position: `fixed left-4 top-4 bottom-4`, width **84px**, `clay-float` (radius 32px), content column with `py-5 gap-3`.
 - Main content: `pl-[116px] pr-6 py-6` (84 + 16 margin + 16 gutter), max-width none — this is a desktop dashboard.
 - Dock contents, top → bottom:
-  1. **Mascot button** (56×56) — Leer's face; click opens chat drawer. This is the app logo.
+  1. **Mascot button** (56×56) — Ryvlo's face; click opens chat drawer. This is the app logo.
   2. Divider (2px `bg-clay-3` rounded pill, 32px wide)
-  3. **Module DockItems** (56×56 each): Home (sparkle icon, `leer`), CRM (`users`, coral), Projects (`kanban-square`, sky), Ops (`activity`, teal), Money (`coins`, gold)
+  3. **Module DockItems** (56×56 each): Home (sparkle icon, `ryvlo`), CRM (`users`, coral), Projects (`kanban-square`, sky), Ops (`activity`, teal), Money (`coins`, gold)
   4. **Activity** DockItem (`scroll-text`, ink) with unread-count badge (bad-colored clay pill)
   5. `flex-1` spacer
   6. **Settings** DockItem (`settings-2`)
@@ -228,7 +228,7 @@ A floating vertical clay slab (not a full-height flat sidebar — it must look l
 ```
 ┌────────────────────────────────────────────────────────────┐
 │ Row 1 (flat, no card): "Good morning, Jie" (display 28px)  │
-│ + date · AgentStatusChip ("Leer is watching · 3 actions    │
+│ + date · AgentStatusChip ("Ryvlo is watching · 3 actions    │
 │ today") · streak of HealthDots mirroring ops               │
 ├──────────────────┬──────────────────┬──────────────────────┤
 │ TODAY (span 4)   │ TASKS (span 4)   │ MONEY SNAPSHOT (4)   │
@@ -237,13 +237,13 @@ A floating vertical clay slab (not a full-height flat sidebar — it must look l
 │ Calendly mtgs as │ done = squish +  │ outstanding StatBub- │
 │ time-rail rows   │ strikethrough    │ bles + 30d Sparkline │
 ├──────────────────┴────────┬─────────┴──────────────────────┤
-│ OPS HEALTH (span 6)       │ LEER ACTIVITY (span 6)         │
+│ OPS HEALTH (span 6)       │ RYVLO ACTIVITY (span 6)         │
 │ grid of HealthDot chips:  │ last 6 ActivityRows, compact;  │
 │ Vercel·Make·Sentry·Supa-  │ "View all →" → /activity       │
 │ base·Stripe·Cloudflare    │                                │
 └───────────────────────────┴────────────────────────────────┘
         ┌──────────────────────────────────────┐
-        │  ◉  Ask Leer anything…          ⌘K   │   ← floating capsule
+        │  ◉  Ask Ryvlo anything…          ⌘K   │   ← floating capsule
         └──────────────────────────────────────┘
 ```
 
@@ -256,7 +256,7 @@ The **chat entry capsule** floats `fixed bottom-6 left-1/2 -translate-x-1/2`, wi
 
 ### 2.4 Module screens
 
-**CRM — `app/crm/page.tsx` (kanban pipeline).** Horizontal scroll row of PipelineColumns. Each column: `clay-well` trough (width 300px, `p-3`, radius 24px) with flat header (stage name, count chip, sum of deal values in `tnum`). Deal cards: `clay-card rounded-[16px] p-4` — client name (display 700 15px), value StatBubble (coral-soft), next-step line (Inter 12px ink-soft), "last touch 3d" timestamp, tiny source favicon (Apollo/Gmail). Drag: card lifts to `shadow-clay-float` + `rotate-2 scale-105`; drop target column trough brightens to `bg-clay-3`. Right edge: "＋ stage" ghost column. Top bar: pipeline total StatBubble + "Leer suggests" chip (coral) when the agent has a queued follow-up.
+**CRM — `app/crm/page.tsx` (kanban pipeline).** Horizontal scroll row of PipelineColumns. Each column: `clay-well` trough (width 300px, `p-3`, radius 24px) with flat header (stage name, count chip, sum of deal values in `tnum`). Deal cards: `clay-card rounded-[16px] p-4` — client name (display 700 15px), value StatBubble (coral-soft), next-step line (Inter 12px ink-soft), "last touch 3d" timestamp, tiny source favicon (Apollo/Gmail). Drag: card lifts to `shadow-clay-float` + `rotate-2 scale-105`; drop target column trough brightens to `bg-clay-3`. Right edge: "＋ stage" ghost column. Top bar: pipeline total StatBubble + "Ryvlo suggests" chip (coral) when the agent has a queued follow-up.
 
 **Projects — `app/projects/page.tsx` (delivery board).** One `clay-card` row-card per client project, stacked vertically (not kanban — delivery is linear). Each: client avatar squircle (sky-soft), project name, **stage stepper** (Discovery → Build → Review → Live: 5 dots connected by a 3px track; done dots filled sky, current dot is a 14px clay sphere with pulse-ring), deadline countdown chip (flips to warn-soft <72h, bad-soft when overdue), linked Vercel deploy HealthDot, "open notes" ghost button.
 
@@ -271,21 +271,21 @@ The **chat entry capsule** floats `fixed bottom-6 left-1/2 -translate-x-1/2`, wi
 - Housing: 64×88px flat zone at dock bottom with label `AUTO` (9px uppercase, ink-faint).
 - Track: 40×64px vertical `clay-well rounded-full`, ON = `bg-good-soft` with inner track tinted `good/15`, OFF = `bg-clay-3` (desaturated, not red — red is for alerts, off is "asleep").
 - Knob: 32px sphere, `background: radial-gradient(circle at 35% 30%, #FFFFFF, #E8E5F4 70%)`, `shadow-clay`, embossed power glyph (10px, good-deep when ON / ink-faint when OFF).
-- Interaction: click = instant (an emergency stop never confirms). Knob travels 28px with `--ease-squish` 220ms, squishing `scaleY(0.85)` mid-travel; track color cross-fades 300ms; on OFF the **mascot falls asleep everywhere** and every agent action button app-wide gets `opacity-50 saturate-50 pointer-events-none` + tooltip "Leer is off".
+- Interaction: click = instant (an emergency stop never confirms). Knob travels 28px with `--ease-squish` 220ms, squishing `scaleY(0.85)` mid-travel; track color cross-fades 300ms; on OFF the **mascot falls asleep everywhere** and every agent action button app-wide gets `opacity-50 saturate-50 pointer-events-none` + tooltip "Ryvlo is off".
 - State is global (`AgentContext`), persisted to SQLite, checked server-side too (UI state is a mirror, not the enforcement).
 
-**Activity / Audit — `app/activity/page.tsx`** (dock item + the Mission Control ticker). Vertical feed grouped by day. Filters row: chips per action type (email / money / scheduling / ops) + "agent vs me" + "reverted". Each ActivityRow (spec in §4) shows what Leer did, why ("triggered by: invoice #1042 overdue 7d"), result, and an **Undo** button when reversible. Per-action-type toggles and caps live in `/settings` as a list of ClayToggle rows ("Email drafts — max 20/day", with a `clay-well` number stepper), but the feed page repeats a compact read-only strip of which actions are currently enabled.
+**Activity / Audit — `app/activity/page.tsx`** (dock item + the Mission Control ticker). Vertical feed grouped by day. Filters row: chips per action type (email / money / scheduling / ops) + "agent vs me" + "reverted". Each ActivityRow (spec in §4) shows what Ryvlo did, why ("triggered by: invoice #1042 overdue 7d"), result, and an **Undo** button when reversible. Per-action-type toggles and caps live in `/settings` as a list of ClayToggle rows ("Email drafts — max 20/day", with a `clay-well` number stepper), but the feed page repeats a compact read-only strip of which actions are currently enabled.
 
 ---
 
-## 3. The Leer Mascot
+## 3. The Ryvlo Mascot
 
-A squashed clay blob — a super-ellipse "toy droplet" in Leer violet with a face. Built as one inline SVG React component (`components/mascot/Leer.tsx`) with a `state` prop; all animation is CSS classes on SVG groups. (Optional later: replace with a Rive file, same state names.)
+A squashed clay blob — a super-ellipse "toy droplet" in Ryvlo violet with a face. Built as one inline SVG React component (`components/mascot/Ryvlo.tsx`) with a `state` prop; all animation is CSS classes on SVG groups. (Optional later: replace with a Rive file, same state names.)
 
 **Anatomy (layers, back → front):**
 1. `#shadow` — ellipse under body, `fill: rgba(76,66,128,0.18)`, `filter: blur(6px)` — scales opposite to the bob (body up → shadow smaller/lighter).
 2. `#body` — superellipse path ~ 100×88, `fill: url(#bodyGrad)` where bodyGrad = `linear-gradient(165deg, #9D85FF 0%, #7C5CFF 55%, #6847E8 100%)`; plus an inset-style highlight: a white 40%-opacity blurred ellipse top-left ("clay sheen").
-3. `#antenna` — 3px stem + 8px ball (leer-300) on top, springs ±6° on state change.
+3. `#antenna` — 3px stem + 8px ball (ryvlo-300) on top, springs ±6° on state change.
 4. `#eyes` — two vertical capsules (8×18, `fill #FFFFFF`, rounded), each with `transform-origin: center` for blinking.
 5. `#mouth` — 16px stroke path, `stroke #FFFFFF stroke-width 3 round`, morphed per state (just swap `d`).
 6. `#fx` — state-specific extras (orbit dots, pulse ring, alert brows, zzz).
@@ -295,12 +295,12 @@ A squashed clay blob — a super-ellipse "toy droplet" in Leer violet with a fac
 | State | Body | Eyes | Mouth | FX |
 |---|---|---|---|---|
 | `idle` | `blob-bob` 3.5s infinite | `blink` 5s infinite | small smile `M -8 0 Q 0 6 8 0` | none |
-| `thinking` | bob slows to 5s, tilts `rotate(-4deg)` | look up-left (translate -2,-3) | flat `M -6 0 L 6 0` | 3 leer-300 dots (4px) orbiting antenna, `think-orbit` 1.6s |
-| `acting` | bob stops, leans forward `rotate(3deg) translateY(1px)` | narrowed `scaleY(0.7)` (focus) | determined `M -7 1 Q 0 4 7 1` | `pulse-ring` circle from body edge every 1.2s in leer-300 |
+| `thinking` | bob slows to 5s, tilts `rotate(-4deg)` | look up-left (translate -2,-3) | flat `M -6 0 L 6 0` | 3 ryvlo-300 dots (4px) orbiting antenna, `think-orbit` 1.6s |
+| `acting` | bob stops, leans forward `rotate(3deg) translateY(1px)` | narrowed `scaleY(0.7)` (focus) | determined `M -7 1 Q 0 4 7 1` | `pulse-ring` circle from body edge every 1.2s in ryvlo-300 |
 | `alert` | body gradient cross-fades to warn (`#FFC85C→#FFB020`) or bad for errors; quick double-shake `translateX ±2px` once | wide `scaleY(1.25)` | small "o" circle r=4 | angled brow lines above eyes; antenna ball turns bad and pulses |
 | `off` (kill switch) | grayscale: gradient → `#C9C5DC→#AFAACA`; bob stops | closed: capsules → 2px lines | tiny `M -4 0 L 4 0` | one floating "z" glyph fading up every 3s |
 
-Placements: dock top 56px, chat drawer header 40px, chat capsule 28px, empty states 96px. All instances share state — when Leer acts, every face in the app focuses, which is the "alive" moment.
+Placements: dock top 56px, chat drawer header 40px, chat capsule 28px, empty states 96px. All instances share state — when Ryvlo acts, every face in the app focuses, which is the "alive" moment.
 
 ---
 
@@ -311,18 +311,18 @@ Placements: dock top 56px, chat drawer header 40px, chat capsule 28px, empty sta
 | **ClayCard** | `clay-card p-5` (or `p-6` for hero). Props: `depth: "raised" \| "float" \| "well"`, `tint?: ModuleKey` → adds a 44px icon squircle (`rounded-[14px] bg-{tint}-soft`, icon `text-{tint}-deep`) and an optional 3px top-edge accent pill. Hover (only if clickable): `hover:-translate-y-0.5 hover:shadow-clay-float transition duration-200`. |
 | **ClayButton** | Height 44 (primary) / 36 (small). `rounded-[16px] px-5 font-display font-800 text-[14px] clay-pressable`. Primary: `bg-{module} text-white` + recipe shadows with shadow color derived from the accent (`0 6px 14px rgba(accent,0.35), inset 0 2px 3px rgba(255,255,255,0.45), inset 0 -3px 5px rgba(0,0,0,0.12)`). Ghost: `bg-clay-2 text-ink hover:bg-clay-3`. Danger: bad fill. Press = squish (see utility). |
 | **ClayToggle** | Horizontal sibling of the kill switch: track 52×30 `clay-well rounded-full`, ON `bg-good-soft`, knob 24px clay sphere travels 22px with `--ease-squish` 200ms + `scaleX(1.15)` mid-flight. Label left (Inter 14px), cap stepper right where applicable. |
-| **ClayInput / SearchWell** | `clay-well rounded-[16px] h-11 px-4 text-[14px] placeholder:text-ink-faint focus:ring-[3px] focus:ring-leer-500/35` — inputs are always wells (you press *into* clay to type). |
+| **ClayInput / SearchWell** | `clay-well rounded-[16px] h-11 px-4 text-[14px] placeholder:text-ink-faint focus:ring-[3px] focus:ring-ryvlo-500/35` — inputs are always wells (you press *into* clay to type). |
 | **StatBubble** | Pill `rounded-full px-3 py-1 bg-{x}-soft text-{x}-deep font-display font-800 text-[13px] tnum` with optional ▲▼ delta glyph. Hero variant: inside cards, 34px Nunito 900 number + 11px label, number uses `useCountUp` (600ms, ease-out, fires once on mount via IntersectionObserver). |
 | **HealthDot** | 12px (16px on Ops wall) circle: good/warn/bad fill + `inset 0 1px 1px rgba(255,255,255,0.6)` gloss + 1.5px white ring. Degraded/bad: sibling `pulse-ring` span. Always paired with an accessible label or tooltip — never color alone. |
 | **PipelineColumn** (`components/crm/`) | 300px `clay-well rounded-[24px] p-3 flex flex-col gap-3`; header flat; uses native HTML drag or `@dnd-kit` — cards animate with `transition-transform`. |
-| **ChatBubble** (`components/chat/`) | Leer: `bg-leer-soft text-ink rounded-[18px] rounded-bl-[6px] px-4 py-3 max-w-[85%]` + tiny mascot avatar. User: `bg-clay-card recipe rounded-[18px] rounded-br-[6px]`. Action receipts render inside Leer bubbles as a mini ActivityRow chip ("✓ Draft created — view"). Streaming: three 6px leer-300 dots, staggered bounce 1.2s. |
+| **ChatBubble** (`components/chat/`) | Ryvlo: `bg-ryvlo-soft text-ink rounded-[18px] rounded-bl-[6px] px-4 py-3 max-w-[85%]` + tiny mascot avatar. User: `bg-clay-card recipe rounded-[18px] rounded-br-[6px]`. Action receipts render inside Ryvlo bubbles as a mini ActivityRow chip ("✓ Draft created — view"). Streaming: three 6px ryvlo-300 dots, staggered bounce 1.2s. |
 | **ActivityRow** (`components/activity/`) | Flat row inside the feed card: 36px action-type squircle (module-tinted icon), then Inter 14px sentence with bold object ("Drafted follow-up to **Sarah @ Acme**"), reason line 12px ink-soft, right side: timestamp `tnum` + status pill + ghost **Undo** ClayButton (only when `reversible`). Reverted rows: `opacity-60` + "reverted" struck pill. New rows enter with `animate-fade-up`. |
 | **GaugeRing** | Custom SVG donut: r=44, `stroke-width 12`, track `clay-3`, value arc in module/semantic color with `stroke-linecap="round"`, animated via `stroke-dashoffset` transition 700ms ease-out; Nunito 900 number centered. |
 | **Sparkline** | Custom SVG 120×36: `polyline stroke-width 2.5 round` in module color + closed area fill at 12% opacity; last point gets a 5px glossy dot. No axes, no grid. |
 | **KillSwitch** (`components/agent/`) | As specified in §2.5; reads/writes `AgentContext`. |
 | **DockItem** (`components/layout/`) | As specified in §2.1. |
 
-**Charts decision: custom SVG, no recharts.** Recharts' default geometry (thin strokes, square caps, cartesian grids, its tooltip chrome) fights the clay aesthetic and would need to be styled into submission anyway. Leer's chart needs are small and fixed — sparkline, rounded bar chart, donut gauge, stage stepper — each is <80 lines of SVG and inherits the design language for free (rounded caps everywhere, clay-pill bars, tinted shadows). Revisit a library only if v2 needs zoom/brush interactions.
+**Charts decision: custom SVG, no recharts.** Recharts' default geometry (thin strokes, square caps, cartesian grids, its tooltip chrome) fights the clay aesthetic and would need to be styled into submission anyway. Ryvlo's chart needs are small and fixed — sparkline, rounded bar chart, donut gauge, stage stepper — each is <80 lines of SVG and inherits the design language for free (rounded caps everywhere, clay-pill bars, tinted shadows). Revisit a library only if v2 needs zoom/brush interactions.
 
 ---
 
@@ -351,8 +351,8 @@ Placements: dock top 56px, chat drawer header 40px, chat capsule 28px, empty sta
 ---
 
 ### Critical Files for Implementation
-- /Users/peex/Desktop/Projects/Self/Leer/app/globals.css — the entire design system: `@theme` tokens, clay shadow recipe, `@utility` classes, keyframes (paste-ready block in §1.3)
-- /Users/peex/Desktop/Projects/Self/Leer/app/layout.tsx — Nunito/Inter via next/font, dock shell mount, AgentContext provider, chat drawer + ⌘K portals
-- /Users/peex/Desktop/Projects/Self/Leer/components/layout/Dock.tsx — clay dock, DockItem, mascot button, KillSwitch placement
-- /Users/peex/Desktop/Projects/Self/Leer/components/ui/Clay.tsx — ClayCard / ClayButton / ClayToggle / ClayInput / StatBubble / HealthDot primitives every module screen composes
-- /Users/peex/Desktop/Projects/Self/Leer/components/mascot/Leer.tsx — layered SVG mascot with the 5 CSS-driven states (reference: /Users/peex/Desktop/Projects/Clients/Adda Office/app/globals.css for the existing @theme/keyframes conventions this extends)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/app/globals.css — the entire design system: `@theme` tokens, clay shadow recipe, `@utility` classes, keyframes (paste-ready block in §1.3)
+- /Users/peex/Desktop/Projects/Self/Ryvlo/app/layout.tsx — Nunito/Inter via next/font, dock shell mount, AgentContext provider, chat drawer + ⌘K portals
+- /Users/peex/Desktop/Projects/Self/Ryvlo/components/layout/Dock.tsx — clay dock, DockItem, mascot button, KillSwitch placement
+- /Users/peex/Desktop/Projects/Self/Ryvlo/components/ui/Clay.tsx — ClayCard / ClayButton / ClayToggle / ClayInput / StatBubble / HealthDot primitives every module screen composes
+- /Users/peex/Desktop/Projects/Self/Ryvlo/components/mascot/Ryvlo.tsx — layered SVG mascot with the 5 CSS-driven states (reference: /Users/peex/Desktop/Projects/Clients/Adda Office/app/globals.css for the existing @theme/keyframes conventions this extends)

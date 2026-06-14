@@ -18,7 +18,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Leer",
+  title: "Ryvlo",
   description: "All-in-one Jarvis dashboard for Jie's solo agency",
 };
 

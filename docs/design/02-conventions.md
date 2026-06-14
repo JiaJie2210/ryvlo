@@ -1,8 +1,8 @@
 Excellent. Now I have all the information I need. Let me compile the conventions into a concise markdown brief.
 
-## Leer Coding Conventions Brief
+## Ryvlo Coding Conventions Brief
 
-Based on exploration of Adda Office and Jie's existing projects, here are the conventions Leer should follow:
+Based on exploration of Adda Office and Jie's existing projects, here are the conventions Ryvlo should follow:
 
 ### **Project Structure & Routing (Next.js App Router)**
 - **Routes:** `app/` directory with page layout groups (e.g., `app/dashboard`, `app/sales`, `app/ops`)
@@ -54,9 +54,9 @@ Based on exploration of Adda Office and Jie's existing projects, here are the co
 - **Example path:** `/Users/peex/Desktop/Projects/Self/Hook/src/lib/db.ts` — defines `LeadStatus`, `Campaign` interface
 - **Query pattern:** Helper functions in `lib/db.ts` (e.g., `getCampaigns()`, `saveLead()`) that components call
 
-### **File Path Examples for Leer**
+### **File Path Examples for Ryvlo**
 ```
-/Users/peex/Desktop/Projects/Self/Leer/
+/Users/peex/Desktop/Projects/Self/Ryvlo/
 ├── app/
 │   ├── layout.tsx                    # RootLayout w/ CartProvider-analog (AgentProvider?)
 │   ├── page.tsx                      # Mission Control home
@@ -93,16 +93,16 @@ Based on exploration of Adda Office and Jie's existing projects, here are the co
 ├── app/globals.css                   # @theme tokens + custom utilities
 ├── public/                           # Static assets
 ├── CLAUDE.md                         # Agent rules (reference Next.js docs note)
-└── AGENTS.md                         # Leer-specific agent guardrails (kill switch, caps, toggles)
+└── AGENTS.md                         # Ryvlo-specific agent guardrails (kill switch, caps, toggles)
 ```
 
-### **Key Differences for Leer vs Adda Office**
+### **Key Differences for Ryvlo vs Adda Office**
 - **No cart context** → replace with `AgentContext` or `SettingsContext` (kill switch state, action caps, audit mode)
 - **No product catalog** → use `lib/db.ts` with SQLite queries for tasks, events, money records
 - **Claymorphism 3D:** heavier use of blurred accent blobs, realistic shadows, soft rounded cards (vs flat e-commerce design)
-- **Tailwind v4 @theme:** Leer should adopt this immediately (Adda Office uses it; no config file needed)
+- **Tailwind v4 @theme:** Ryvlo should adopt this immediately (Adda Office uses it; no config file needed)
 
-### **Hard Rules (from Hook project, apply to Leer)**
+### **Hard Rules (from Hook project, apply to Ryvlo)**
 - Keep AI + external HTTP in Agent SDK commands; data CRUD goes through `lib/db.ts`
 - All full-auto actions must have toggles in `lib/constants.ts` or `AgentContext`
 - Complete audit feed logged to SQLite before any action executes

@@ -12,14 +12,14 @@ import clsx from "clsx";
 /* ============================== tones ============================== */
 
 export type ModuleKey = "crm" | "projects" | "ops" | "money";
-export type ClayTone = ModuleKey | "leer" | "good" | "warn" | "bad";
+export type ClayTone = ModuleKey | "ryvlo" | "good" | "warn" | "bad";
 
 const SOFT_BG: Record<ClayTone, string> = {
   crm: "bg-crm-soft",
   projects: "bg-projects-soft",
   ops: "bg-ops-soft",
   money: "bg-money-soft",
-  leer: "bg-leer-soft",
+  ryvlo: "bg-ryvlo-soft",
   good: "bg-good-soft",
   warn: "bg-warn-soft",
   bad: "bg-bad-soft",
@@ -30,7 +30,7 @@ const DEEP_TEXT: Record<ClayTone, string> = {
   projects: "text-projects-deep",
   ops: "text-ops-deep",
   money: "text-money-deep",
-  leer: "text-leer-600",
+  ryvlo: "text-ryvlo-600",
   good: "text-good-deep",
   warn: "text-warn-deep",
   bad: "text-bad-deep",
@@ -41,7 +41,7 @@ const FILL_BG: Record<ClayTone, string> = {
   projects: "bg-projects",
   ops: "bg-ops",
   money: "bg-money",
-  leer: "bg-leer-500",
+  ryvlo: "bg-ryvlo-500",
   good: "bg-good",
   warn: "bg-warn",
   bad: "bg-bad",
@@ -53,7 +53,7 @@ const ACCENT_RGB: Record<ClayTone, string> = {
   projects: "91, 157, 255",
   ops: "43, 197, 180",
   money: "255, 185, 74",
-  leer: "124, 92, 255",
+  ryvlo: "124, 92, 255",
   good: "62, 201, 126",
   warn: "255, 176, 32",
   bad: "244, 86, 78",
@@ -65,7 +65,7 @@ const VAR_COLOR: Record<ClayTone, string> = {
   projects: "var(--color-projects)",
   ops: "var(--color-ops)",
   money: "var(--color-money)",
-  leer: "var(--color-leer-500)",
+  ryvlo: "var(--color-ryvlo-500)",
   good: "var(--color-good)",
   warn: "var(--color-warn)",
   bad: "var(--color-bad)",
@@ -76,7 +76,7 @@ const VAR_COLOR: Record<ClayTone, string> = {
 export interface ClayCardProps {
   depth?: "raised" | "float" | "well";
   /** Module tint → 44px icon squircle (`bg-{tint}-soft` + `text-{tint}-deep`). */
-  tint?: ModuleKey | "leer";
+  tint?: ModuleKey | "ryvlo";
   icon?: LucideIcon;
   title?: string;
   /** Optional 3px top-edge accent pill in the tint color. */
@@ -156,7 +156,7 @@ export interface ClayButtonProps
 export function ClayButton({
   variant = "primary",
   size = "md",
-  tone = "leer",
+  tone = "ryvlo",
   className,
   children,
   style,
@@ -256,7 +256,7 @@ export function ClayInput({ className, ...props }: ClayInputProps) {
     <input
       className={clsx(
         "h-11 w-full rounded-[16px] bg-bg-deep px-4 font-sans text-[14px] text-ink shadow-clay-well",
-        "placeholder:text-ink-faint focus:outline-none focus:ring-[3px] focus:ring-leer-500/35",
+        "placeholder:text-ink-faint focus:outline-none focus:ring-[3px] focus:ring-ryvlo-500/35",
         className,
       )}
       {...props}
@@ -324,7 +324,7 @@ export interface StatBubbleProps {
 
 export function StatBubble({
   value,
-  tone = "leer",
+  tone = "ryvlo",
   delta,
   hero = false,
   label,
@@ -511,7 +511,7 @@ export interface SparklineProps {
 
 export function Sparkline({
   data,
-  tone = "leer",
+  tone = "ryvlo",
   width = 120,
   height = 36,
   className,

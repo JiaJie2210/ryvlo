@@ -13,7 +13,7 @@ import {
 export type AgentUiState = "idle" | "thinking" | "acting" | "off";
 
 export interface AgentContextValue {
-  /** true = kill switch ENGAGED (Leer is off / asleep). */
+  /** true = kill switch ENGAGED (Ryvlo is off / asleep). */
   killSwitch: boolean;
   dryRun: boolean;
   state: AgentUiState;

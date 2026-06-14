@@ -7,7 +7,7 @@ import { useAgent } from "@/components/agent/AgentContext";
 /**
  * Physical clay rocker — emergency stop for the agent. Design 06 §2.5.
  * Click is INSTANT (an emergency stop never confirms). ON = AUTO enabled
- * (kill switch released); OFF = Leer asleep.
+ * (kill switch released); OFF = Ryvlo asleep.
  */
 export function KillSwitch() {
   const { killSwitch, toggleKill } = useAgent();
@@ -24,8 +24,8 @@ export function KillSwitch() {
         type="button"
         role="switch"
         aria-checked={on}
-        aria-label={on ? "Stop all agent actions" : "Wake Leer"}
-        title={on ? "AUTO on — click to stop Leer instantly" : "Leer is off — click to wake"}
+        aria-label={on ? "Stop all agent actions" : "Wake Ryvlo"}
+        title={on ? "AUTO on — click to stop Ryvlo instantly" : "Ryvlo is off — click to wake"}
         onClick={toggleKill}
         className={`relative h-16 w-10 rounded-full shadow-clay-well transition-colors duration-300 ${
           on ? "bg-good-soft" : "bg-clay-3"

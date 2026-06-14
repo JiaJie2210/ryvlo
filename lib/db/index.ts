@@ -8,11 +8,11 @@ import path from "node:path";
 import { migrations } from "./migrations";
 
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "leer.db");
+const DB_PATH = path.join(DATA_DIR, "ryvlo.db");
 
 declare global {
   // eslint-disable-next-line no-var
-  var __leerDb: Database.Database | undefined;
+  var __ryvloDb: Database.Database | undefined;
 }
 
 function open(): Database.Database {
@@ -42,7 +42,7 @@ function migrate(d: Database.Database) {
   }
 }
 
-export const db: Database.Database = globalThis.__leerDb ?? (globalThis.__leerDb = open());
+export const db: Database.Database = globalThis.__ryvloDb ?? (globalThis.__ryvloDb = open());
 
 export function uuid(): string {
   return crypto.randomUUID();
@@ -53,7 +53,7 @@ export async function backupDb(): Promise<string> {
   const dir = path.join(DATA_DIR, "backups");
   fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 10);
-  const dest = path.join(dir, `leer-${stamp}.db`);
+  const dest = path.join(dir, `ryvlo-${stamp}.db`);
   await db.backup(dest);
   const check = new Database(dest, { readonly: true });
   const result = check.pragma("integrity_check", { simple: true });
@@ -65,7 +65,7 @@ export async function backupDb(): Promise<string> {
   // prune to last 14
   const all = fs
     .readdirSync(dir)
-    .filter((f) => f.startsWith("leer-") && f.endsWith(".db"))
+    .filter((f) => f.startsWith("ryvlo-") && f.endsWith(".db"))
     .sort();
   for (const f of all.slice(0, Math.max(0, all.length - 14))) {
     fs.rmSync(path.join(dir, f), { force: true });

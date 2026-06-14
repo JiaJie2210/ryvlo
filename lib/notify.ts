@@ -1,4 +1,4 @@
-// macOS notifications via osascript — zero dependencies. A "go look at Leer"
+// macOS notifications via osascript — zero dependencies. A "go look at Ryvlo"
 // nudge, not a deep link. Per-category settings + quiet hours.
 
 import { execFile } from "node:child_process";
@@ -28,7 +28,7 @@ export function notify(category: NotifyCategory, title: string, body: string): v
   const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').slice(0, 200);
   execFile(
     "osascript",
-    ["-e", `display notification "${esc(body)}" with title "Leer" subtitle "${esc(title)}"`],
+    ["-e", `display notification "${esc(body)}" with title "Ryvlo" subtitle "${esc(title)}"`],
     () => {
       /* fire and forget */
     }
