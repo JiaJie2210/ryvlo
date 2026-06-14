@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  /* ===== Typography ===== */
+  --font-display: var(--font-nunito), ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* ===== Canvas & ink ===== */
+  --color-bg: #ECEAF6;
+  --color-bg-deep: #E1DEEF;
+  --color-ink: #2D2A45;
+  --color-ink-soft: #6E6A8F;
+  --color-ink-faint: #A7A3C2;
+
+  /* ===== Clay surfaces ===== */
+  --color-clay: #F6F4FD;
+  --color-clay-2: #EDEAF8;
+  --color-clay-3: #E4E0F2;
+
+  /* ===== Brand / mascot ===== */
+  --color-leer-300: #B3A1FF;
+  --color-leer-500: #7C5CFF;
+  --color-leer-600: #6847E8;
+  --color-leer-soft: #ECE7FF;
+
+  /* ===== Module accents ===== */
+  --color-crm: #FF7A68;      --color-crm-deep: #C9402F;      --color-crm-soft: #FFE6E1;
+  --color-projects: #5B9DFF; --color-projects-deep: #2A66C4; --color-projects-soft: #E0ECFF;
+  --color-ops: #2BC5B4;      --color-ops-deep: #0E8273;      --color-ops-soft: #D8F6F2;
+  --color-money: #FFB94A;    --color-money-deep: #A86A0B;    --color-money-soft: #FFEFD2;
+
+  /* ===== Semantic ===== */
+  --color-good: #3EC97E; --color-good-deep: #1B824A; --color-good-soft: #DCF6E8;
+  --color-warn: #FFB020; --color-warn-deep: #8F5E00; --color-warn-soft: #FFF1D6;
+  --color-bad:  #F4564E; --color-bad-deep:  #B0271F; --color-bad-soft:  #FDE2E0;
+
+  /* ===== Radii ===== */
+  --radius-clay-sm: 16px;   /* buttons, chips, inputs */
+  --radius-clay: 24px;      /* cards */
+  --radius-clay-lg: 32px;   /* dock, drawer, modals, hero tiles */
+
+  /* ===== Clay shadows (the recipe) ===== */
+  --shadow-clay:
+    0 6px 14px rgba(76, 66, 128, 0.14),
+    0 2px 4px rgba(76, 66, 128, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 5px rgba(76, 66, 128, 0.09);
+  --shadow-clay-float:
+    0 18px 36px rgba(76, 66, 128, 0.22),
+    0 6px 12px rgba(76, 66, 128, 0.10),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -4px 8px rgba(76, 66, 128, 0.10);
+  --shadow-clay-well:
+    inset 0 3px 7px rgba(76, 66, 128, 0.18),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.75);
+  --shadow-clay-pressed:
+    0 1px 2px rgba(76, 66, 128, 0.10),
+    inset 0 3px 6px rgba(76, 66, 128, 0.16),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.6);
+
+  /* ===== Motion ===== */
+  --ease-squish: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root { color-scheme: light; } /* v1 is light-only; clay reads best in light */
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Compound clay utilities ===== */
+@utility clay-card {
+  background: linear-gradient(180deg, #FBFAFF 0%, #F1EEFA 100%);
+  border-radius: var(--radius-clay);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: var(--shadow-clay);
+}
+@utility clay-float {
+  background: linear-gradient(180deg, #FCFBFF 0%, #F2EFFA 100%);
+  border-radius: var(--radius-clay-lg);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: var(--shadow-clay-float);
+}
+@utility clay-well {
+  background: var(--color-bg-deep);
+  border-radius: var(--radius-clay);
+  box-shadow: var(--shadow-clay-well);
+}
+@utility clay-pressable {
+  transition: transform 150ms var(--ease-squish), box-shadow 150ms ease-out;
+}
+.clay-pressable:active {
+  transform: scale(0.96) translateY(1px);
+  box-shadow: var(--shadow-clay-pressed);
+}
+
+/* Tabular numerals for all data */
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+/* ===== Keyframes ===== */
+@keyframes blob-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+@keyframes think-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.animate-fade-up { animation: fade-up .35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
