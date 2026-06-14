@@ -223,14 +223,22 @@ ${alert.fixer}. Steps:
 Use only reads plus ${alert.fixer}. Be terse: state what you found and what you did.`;
 }
 
-/** Did a scheduled run of this trigger already complete (or start) today (local)? */
+/**
+ * Did a scheduled run of this trigger already happen today (local)? Counts a
+ * completed-but-FAILED attempt too: one attempt per day. Excluding 'failed'
+ * (the status finishRunRow writes on any SDK/model/transient error) made a
+ * failing morning_brief re-run every 30s tick and permanently starve the
+ * evening_wrap (the priority chain never reaches it while the brief "hasn't
+ * run"). With 'failed' counted, the brief is attempted once/day and the wrap
+ * is reachable regardless of brief state.
+ */
 function ranToday(trigger: "morning_brief" | "evening_wrap"): boolean {
   const { startUtc, endUtc } = dayBoundsUtc();
   const row = db
     .prepare(
       `SELECT 1 FROM agent_runs
        WHERE trigger = ? AND started_at >= ? AND started_at < ?
-         AND status IN ('running','succeeded','killed','interrupted')
+         AND status IN ('running','succeeded','failed','killed','interrupted')
        LIMIT 1`
     )
     .get(trigger, startUtc, endUtc) as { 1: number } | undefined;

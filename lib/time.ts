@@ -98,17 +98,22 @@ export function localNow(tz: string = ryvloTimezone()): {
   };
 }
 
-/** N business days (Mon-Fri) before now, as UTC ISO — for chase cooldowns. */
+/**
+ * Start of the local calendar day N business days (Mon-Fri) before today, as a
+ * UTC ISO bound — for chase cooldowns. Calendar-day granularity (not a rolling
+ * clock instant): the cutoff is local midnight of that day, so the deny matches
+ * its copy ("within the last N business days") regardless of the time of day an
+ * action ran (critique #4: one action per entity per business day).
+ */
 export function businessDaysAgoUtc(n: number, tz: string = ryvloTimezone()): string {
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" });
   let d = new Date();
   let remaining = n;
   while (remaining > 0) {
     d = new Date(d.getTime() - 24 * 3600 * 1000);
-    const wd = localNow(tz).isoWeekday; // weekday of d, recompute properly:
-    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" });
     const w = fmt.format(d);
     if (w !== "Sat" && w !== "Sun") remaining--;
-    void wd;
   }
-  return d.toISOString();
+  // Snap to the start of that local day so the window is a day boundary.
+  return dayBoundsUtc(d, tz).startUtc;
 }

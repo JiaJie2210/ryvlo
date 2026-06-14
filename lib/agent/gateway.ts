@@ -105,31 +105,70 @@ function deny(reason: string): GatewayResult {
   return { denied: true, reason, status: "blocked", actionId: null, summary: reason };
 }
 
+/**
+ * Write a 'blocked' audit row for a denied action. Without this, a denial returns
+ * BEFORE any agent_actions INSERT, so the PostToolUse hook's latestActionForRun()
+ * resolves the PREVIOUS write's row and mislabels this blocked tool's chip. With
+ * a real row, the hook's existing 'blocked' branch resolves the correct chip.
+ */
+function recordBlocked(ctx: ExecuteCtx, runId: string | null, reason: string): GatewayResult {
+  const actionId = uuid();
+  try {
+    db.prepare(
+      `INSERT INTO agent_actions
+         (id, run_id, action_type, status, actor, summary, input_json,
+          amount_cents, currency, recipient, entity_ref, scope_key,
+          undo_type, undo_json, created_at, finished_at)
+       VALUES (?, ?, ?, 'blocked', 'agent', ?, ?, ?, ?, ?, ?, ?, 'none', NULL, ?, ?)`
+    ).run(
+      actionId,
+      runId,
+      ctx.actionType,
+      redact(reason).slice(0, 500),
+      ctx.input !== undefined ? redact(JSON.stringify(ctx.input)) : null,
+      ctx.amountCents ?? null,
+      ctx.amountCents != null ? (ctx.currency ?? getSetting("default_currency") ?? "USD") : null,
+      ctx.recipient ?? null,
+      ctx.entityRef ?? null,
+      ctx.scopeKey ?? null,
+      nowIso(),
+      nowIso()
+    );
+  } catch {
+    // Auditing a denial must never itself break the run — fall back to no row.
+    return { denied: true, reason, status: "blocked", actionId: null, summary: reason };
+  }
+  return { denied: true, reason, status: "blocked", actionId, summary: reason };
+}
+
 // ---- the choke point ----
 
 export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
   const runId = currentRunId();
   const defaultCurrency = getSetting("default_currency") ?? "USD";
   const currency = ctx.currency ?? defaultCurrency;
+  // Every denial below records a 'blocked' audit row so the live-feed chip
+  // correlates to THIS action (not the prior write's row).
+  const blocked = (reason: string) => recordBlocked(ctx, runId, reason);
 
   // 1. Kill switch — read fresh from SQLite, no cache.
-  if (killSwitchOn()) return deny("Ryvlo is paused (kill switch is engaged).");
+  if (killSwitchOn()) return blocked("Ryvlo is paused (kill switch is engaged).");
 
   // 2. Policy enabled.
   const policy = getPolicy(ctx.actionType);
-  if (!policy || !policy.enabled) return deny(`${ctx.actionType} is disabled in settings.`);
+  if (!policy || !policy.enabled) return blocked(`${ctx.actionType} is disabled in settings.`);
 
   // 3. Daily cap (COUNT of counted rows today for this type).
   const usedToday = actionsToday(ctx.actionType);
   if (usedToday >= policy.max_per_day) {
-    return deny(`Daily cap reached for ${ctx.actionType} (${usedToday}/${policy.max_per_day}).`);
+    return blocked(`Daily cap reached for ${ctx.actionType} (${usedToday}/${policy.max_per_day}).`);
   }
 
   // 4. Scoped cap (e.g. 3/scenario/day). Requires scopeKey + scopeCapPerDay.
   if (ctx.scopeKey && ctx.scopeCapPerDay != null) {
     const usedScoped = actionsToday(ctx.actionType, ctx.scopeKey);
     if (usedScoped >= ctx.scopeCapPerDay) {
-      return deny(
+      return blocked(
         `Scoped cap reached for ${ctx.actionType} on ${ctx.scopeKey} (${usedScoped}/${ctx.scopeCapPerDay}/day).`
       );
     }
@@ -138,7 +177,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
   // 5. Money caps — per-action (policy.max_amount_cents) + per-day (setting).
   if (ctx.amountCents != null) {
     if (policy.max_amount_cents != null && ctx.amountCents > policy.max_amount_cents) {
-      return deny(
+      return blocked(
         `Amount ${(ctx.amountCents / 100).toFixed(2)} exceeds per-action cap ${(policy.max_amount_cents / 100).toFixed(2)} for ${ctx.actionType}.`
       );
     }
@@ -146,7 +185,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
     if (dayCap > 0) {
       const spent = moneyTodayCents();
       if (spent + ctx.amountCents > dayCap) {
-        return deny(
+        return blocked(
           `Daily money cap would be exceeded: ${(spent / 100).toFixed(2)} + ${(ctx.amountCents / 100).toFixed(2)} > ${(dayCap / 100).toFixed(2)}.`
         );
       }
@@ -156,7 +195,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
   // 6. Currency guard — any money action in a non-default currency is denied
   //    (critique #14: mixed-currency SUM caps are meaningless in v1).
   if (ctx.amountCents != null && currency.toUpperCase() !== defaultCurrency.toUpperCase()) {
-    return deny(
+    return blocked(
       `Currency ${currency} ≠ default ${defaultCurrency}. Multi-currency money actions are denied; prepare it for Jie instead.`
     );
   }
@@ -169,7 +208,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
     if (last) {
       const cutoff = businessDaysAgoUtc(windowDays);
       if (last.created_at >= cutoff) {
-        return deny(
+        return blocked(
           `Cooldown: ${ctx.actionType} already done for ${ctx.entityRef} within the last ${windowDays} business days.`
         );
       }
@@ -180,7 +219,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
   //    the UI (CLAUDE.md #8). The model cannot override this; non-eligible
   //    recipients must be denied so the caller drafts instead.
   if (ctx.requireSendEligible) {
-    if (!ctx.recipient) return deny("No recipient — cannot send. Create a draft instead.");
+    if (!ctx.recipient) return blocked("No recipient — cannot send. Create a draft instead.");
     const ok = db
       .prepare(
         `SELECT 1 FROM contacts
@@ -189,7 +228,7 @@ export async function execute(ctx: ExecuteCtx): Promise<GatewayResult> {
       )
       .get(ctx.recipient) as { 1: number } | undefined;
     if (!ok) {
-      return deny(
+      return blocked(
         `Recipient ${ctx.recipient} is not marked send-eligible (auto_email_ok). Create a draft for Jie instead.`
       );
     }

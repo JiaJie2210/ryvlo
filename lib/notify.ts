@@ -4,6 +4,7 @@
 import { execFile } from "node:child_process";
 import { db } from "@/lib/db";
 import { localNow } from "@/lib/time";
+import { redact } from "@/lib/secrets";
 
 export type NotifyCategory = "sends" | "critical" | "failures" | "brief";
 
@@ -25,7 +26,10 @@ function inQuietHours(): boolean {
 export function notify(category: NotifyCategory, title: string, body: string): void {
   if (setting(`notify_${category}`) !== "on") return;
   if (category !== "critical" && inQuietHours()) return;
-  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').slice(0, 200);
+  // redact() before the osascript sink so this external sink is safe regardless
+  // of caller (CLAUDE.md #6 — every external sink redacts). Double-redacting an
+  // already-redacted string is harmless.
+  const esc = (s: string) => redact(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').slice(0, 200);
   execFile(
     "osascript",
     ["-e", `display notification "${esc(body)}" with title "Ryvlo" subtitle "${esc(title)}"`],

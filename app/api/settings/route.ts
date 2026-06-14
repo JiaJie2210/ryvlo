@@ -10,13 +10,26 @@ import { setSetting } from "@/lib/db/queries";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Credential keys that must never leave the server via this endpoint. The
+ * passcode hash gates the whole app (auth login/change-passcode read it directly
+ * via getSetting()), so the UI never needs it here. Any future `auth_*` secret
+ * is excluded too. (redact() can't help — it only scrubs `secrets`-table tokens.)
+ */
+function isCredentialKey(key: string): boolean {
+  return key === "auth_passcode_hash" || key.startsWith("auth_");
+}
+
 export function GET() {
   const rows = db.prepare("SELECT key, value FROM settings ORDER BY key").all() as Array<{
     key: string;
     value: string;
   }>;
   const settings: Record<string, string> = {};
-  for (const r of rows) settings[r.key] = r.value;
+  for (const r of rows) {
+    if (isCredentialKey(r.key)) continue;
+    settings[r.key] = r.value;
+  }
   return NextResponse.json({ settings });
 }
 

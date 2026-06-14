@@ -250,6 +250,10 @@ export function ChatDrawer() {
     <aside
       aria-label="Chat with Ryvlo"
       aria-hidden={!open}
+      // When closed, `inert` removes the whole subtree from tab order AND the
+      // a11y tree — supersedes the manual aria-hidden + pointer-events-none and
+      // stops keyboard Tab from reaching the hidden textarea / Send / Minimize.
+      inert={!open}
       className={`clay-float fixed z-40 flex flex-col overflow-hidden transition-transform duration-[250ms] ease-out
         inset-x-2 bottom-2 top-2 rounded-[28px]
         md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:w-[400px] ${

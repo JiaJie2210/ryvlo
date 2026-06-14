@@ -34,7 +34,14 @@ export async function POST(req: Request): Promise<Response> {
     const r = clearDemo();
     return json({ ok: true, action: "clear", removed: r.removed, present: false });
   } catch (err) {
-    return json({ ok: false, message: err instanceof Error ? err.message : "demo operation failed" }, 500);
+    const raw = err instanceof Error ? err.message : String(err);
+    // A leftover FK constraint (a real row still pointing at a demo parent that
+    // wasn't unlinked) should read as actionable, not a generic 500.
+    const isFk = /FOREIGN KEY|SQLITE_CONSTRAINT/i.test(raw);
+    const message = isFk
+      ? "Couldn't clear the sample data: a real record is still linked to a demo entity. Unlink or remove that record, then try again."
+      : raw || "demo operation failed";
+    return json({ ok: false, message }, 500);
   }
 }
 

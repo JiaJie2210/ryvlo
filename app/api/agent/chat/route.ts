@@ -2,7 +2,7 @@
 // Each SSE line is `data: <json>`, json one of the WireEvent variants (runner.ts).
 // Node runtime (the SDK spawns a subprocess); force-dynamic (no caching).
 
-import { runChat, type WireEvent } from "@/lib/agent/runner";
+import { runChat, abortActiveRun, type WireEvent } from "@/lib/agent/runner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +46,12 @@ export async function POST(req: Request): Promise<Response> {
           /* already closed */
         }
       }
+    },
+    // Client disconnected (closed the drawer, navigated away, lost the tab).
+    // Without this the query()/drive() loop keeps pulling turns/tokens with no
+    // consumer; abort the in-flight run so a dropped reader stops the work.
+    cancel() {
+      void abortActiveRun();
     },
   });
 

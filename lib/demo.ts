@@ -112,6 +112,64 @@ const PK_COLUMN: Record<string, string> = {
   error_issues: "sentry_id",
 };
 
+// FK links pointing AT a demo-tracked parent table. All FKs are declared bare
+// (no ON DELETE) with foreign_keys = ON, so default RESTRICT applies: a REAL
+// (untracked) row referencing a demo parent would make the parent DELETE throw
+// SQLITE_CONSTRAINT_FOREIGNKEY and roll back the whole clear, leaving demo data
+// permanently un-clearable. Before deleting parents we NULL those links on any
+// child that is NOT itself a demo row, so the promise to "remove EXACTLY what
+// loadDemo created" holds even when the owner attached real records to demo
+// entities. Demo children are removed wholesale by DELETE_ORDER, so we only
+// touch non-demo rows here.
+const PARENT_LINKS: Record<string, Array<{ child: string; column: string }>> = {
+  clients: [
+    { child: "contacts", column: "client_id" },
+    { child: "deals", column: "client_id" },
+    { child: "projects", column: "client_id" },
+    { child: "tasks", column: "client_id" },
+    { child: "invoices", column: "client_id" },
+    { child: "meetings", column: "client_id" },
+    { child: "automation_scenarios", column: "client_id" },
+  ],
+  contacts: [
+    { child: "deals", column: "contact_id" },
+    { child: "meetings", column: "contact_id" },
+  ],
+  deals: [{ child: "projects", column: "deal_id" }],
+  projects: [
+    { child: "tasks", column: "project_id" },
+    { child: "automation_scenarios", column: "project_id" },
+  ],
+  agent_runs: [{ child: "agent_actions", column: "run_id" }],
+};
+
+/**
+ * NULL the linking column on any NON-demo child that references one of these
+ * demo parent ids, so the parent DELETE can't hit an FK RESTRICT. Demo children
+ * are left alone (they get deleted by DELETE_ORDER); only real rows are unlinked.
+ */
+function unlinkNonDemoChildren(parentTable: string, parentIds: string[]): void {
+  const links = PARENT_LINKS[parentTable];
+  if (!links || parentIds.length === 0) return;
+  const parentPlaceholders = parentIds.map(() => "?").join(",");
+  for (const { child, column } of links) {
+    const childPk = PK_COLUMN[child] ?? "id";
+    const demoChildIds = (
+      db
+        .prepare("SELECT row_id FROM demo_rows WHERE table_name = ?")
+        .all(child) as Array<{ row_id: string }>
+    ).map((r) => r.row_id);
+    const notDemoClause =
+      demoChildIds.length > 0
+        ? ` AND ${childPk} NOT IN (${demoChildIds.map(() => "?").join(",")})`
+        : "";
+    db.prepare(
+      `UPDATE ${child} SET ${column} = NULL
+        WHERE ${column} IN (${parentPlaceholders})${notDemoClause}`
+    ).run(...parentIds, ...demoChildIds);
+  }
+}
+
 function clearDemoInternal(): { removed: number } {
   let removed = 0;
   for (const table of DELETE_ORDER) {
@@ -120,6 +178,11 @@ function clearDemoInternal(): { removed: number } {
       .prepare("SELECT row_id FROM demo_rows WHERE table_name = ?")
       .all(table) as Array<{ row_id: string }>;
     if (ids.length === 0) continue;
+    // Detach any REAL child rows before deleting the demo parents (FK RESTRICT).
+    unlinkNonDemoChildren(
+      table,
+      ids.map((r) => r.row_id)
+    );
     const del = db.prepare(`DELETE FROM ${table} WHERE ${pk} = ?`);
     for (const { row_id } of ids) {
       const info = del.run(row_id);

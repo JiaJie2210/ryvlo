@@ -48,6 +48,14 @@ function restoreSettings(): void {
 
 function cleanup(): void {
   db.prepare("DELETE FROM agent_actions WHERE summary LIKE 'gwtest-%' OR entity_ref LIKE 'gwtest-%'").run();
+  // Denials now write a 'blocked' audit row (so the live-feed chip correlates
+  // correctly). Those carry the deny reason as their summary (not 'gwtest-%'),
+  // so sweep the blocked rows this test triggers, scoped to its action types.
+  db.prepare(
+    `DELETE FROM agent_actions
+      WHERE status = 'blocked' AND run_id IS NULL
+        AND action_type IN ('local_create','local_update','gmail_send_email','stripe_create_payment_link','sentry_ack_issue')`
+  ).run();
   db.prepare("DELETE FROM tasks WHERE id LIKE 'gwtest-%' OR title LIKE 'gwtest-%'").run();
   restoreSettings();
 }

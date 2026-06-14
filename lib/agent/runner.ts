@@ -378,15 +378,18 @@ export async function runChat(args: {
   emit: (ev: WireEvent) => void;
 }): Promise<DriveResult> {
   const conversationId = ensureRollingConversation();
-  const resume = getConversationSession(conversationId);
-  const prompt = `${buildSnapshot()}\n\n---\n\nJie: ${args.message}`;
+  // Resolve resume / snapshot / prompt INSIDE the enqueued closure: a 2nd turn
+  // queued while the 1st is still running must observe the sdk_session_id that
+  // drive() persists only AFTER the preceding turn finishes. Reading them eagerly
+  // would capture sdk_session_id=null (fresh session, dropped context) and a
+  // stale snapshot by the time the queued run actually executes.
   return enqueue(() =>
     drive({
       runType: "chat",
       trigger: "chat",
       conversationId,
-      prompt,
-      resume: resume ?? undefined,
+      prompt: `${buildSnapshot()}\n\n---\n\nJie: ${args.message}`,
+      resume: getConversationSession(conversationId) ?? undefined,
       emit: args.emit,
     })
   );
