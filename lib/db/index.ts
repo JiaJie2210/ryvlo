@@ -32,14 +32,22 @@ function open(): Database.Database {
 }
 
 function migrate(d: Database.Database) {
-  const current = d.pragma("user_version", { simple: true }) as number;
-  for (let v = current; v < migrations.length; v++) {
-    const apply = d.transaction(() => {
+  // Single BEGIN IMMEDIATE transaction: the write lock is acquired before
+  // user_version is read, so two processes/connections opening a fresh db at
+  // once (the instrumentation hook + first request, or `next build` + start)
+  // can't both re-run a migration. The second migrator waits on the lock, then
+  // sees the first's committed version and does nothing — instead of failing
+  // with "table clients already exists".
+  const run = d.transaction(() => {
+    const current = d.pragma("user_version", { simple: true }) as number;
+    for (let v = current; v < migrations.length; v++) {
       d.exec(migrations[v]);
-      d.pragma(`user_version = ${v + 1}`);
-    });
-    apply();
-  }
+    }
+    if (current < migrations.length) {
+      d.pragma(`user_version = ${migrations.length}`);
+    }
+  });
+  run.immediate();
 }
 
 export const db: Database.Database = globalThis.__ryvloDb ?? (globalThis.__ryvloDb = open());
