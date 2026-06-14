@@ -397,4 +397,16 @@ CREATE INDEX idx_demo_rows ON demo_rows(table_name);
 INSERT OR IGNORE INTO sync_state (source, enabled, interval_seconds, next_due_at, auth_status)
 VALUES ('make', 0, 600, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'unconfigured');
 `,
+  // ===== v3: enable Phase-2 actions =====
+  // The agent may now PREPARE these (send invoice/email, retry scenario,
+  // redeploy). They stay safe behind the dry_run flag (ships 'on'), the
+  // per-action caps, the recipient wall (gmail_send needs contacts.auto_email_ok),
+  // and a configured token — so nothing executes for real until the owner turns
+  // dry-run off in Settings. Enabling the toggles just lets Ryvlo show, in the
+  // Activity feed, exactly what it would do.
+  `
+UPDATE action_policies
+SET enabled = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE action_type IN ('gmail_send_email','stripe_send_invoice','make_retry_dlq','vercel_redeploy');
+`,
 ];

@@ -83,8 +83,13 @@ async function main(): Promise<void> {
   setSetting("kill_switch", "off");
 
   // ---- 2. disabled-type deny ----
-  // gmail_send_email ships disabled (enabled=0) in the seed.
+  // Explicitly disable an action for this check (don't rely on a seed default —
+  // policy defaults change, e.g. Phase 2 enablement). Restore it after.
   {
+    const prev = db
+      .prepare("SELECT enabled FROM action_policies WHERE action_type = 'gmail_send_email'")
+      .get() as { enabled: number } | undefined;
+    db.prepare("UPDATE action_policies SET enabled = 0 WHERE action_type = 'gmail_send_email'").run();
     const s = { ran: false };
     const g = await execute({
       actionType: "gmail_send_email",
@@ -92,6 +97,9 @@ async function main(): Promise<void> {
       exec: makeExec(s),
     });
     check("disabled-type deny", g.denied === true && !s.ran, g.reason);
+    db.prepare("UPDATE action_policies SET enabled = ? WHERE action_type = 'gmail_send_email'").run(
+      prev?.enabled ?? 1,
+    );
   }
 
   // ---- 3. cap-exceeded deny ----
