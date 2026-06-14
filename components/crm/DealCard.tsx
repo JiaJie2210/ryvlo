@@ -17,13 +17,30 @@ interface DealCardProps {
   /** true while a PATCH for this card is in flight (optimistic move). */
   pending?: boolean;
   onMove: (dealId: string, stage: DealStage) => void;
+  /** Drag lifecycle (desktop HTML5 DnD). Absent → card is not draggable. */
+  onDragStart?: (dealId: string) => void;
+  onDragEnd?: () => void;
+  /** true while this card is the one being dragged → clay lift + rotate. */
+  dragging?: boolean;
 }
 
 /**
- * A pipeline deal card. Phase 1 has NO drag — clicking the card opens a
- * stage popover (06 §2.4 deal-card anatomy; movement spec from the task).
+ * A pipeline deal card.
+ *
+ * Movement is dual-mode (06 §2.4):
+ *  - Desktop: native HTML5 drag-drop — the card lifts to `clay-lifted`
+ *    (float shadow + rotate-2 + scale) and drops into a column trough.
+ *  - Touch / mobile: native DnD doesn't fire, so tapping the card opens the
+ *    stage popover as a fallback (unchanged behaviour).
  */
-export function DealCard({ deal, pending, onMove }: DealCardProps) {
+export function DealCard({
+  deal,
+  pending,
+  onMove,
+  onDragStart,
+  onDragEnd,
+  dragging,
+}: DealCardProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -46,16 +63,32 @@ export function DealCard({ deal, pending, onMove }: DealCardProps) {
     };
   }, [open]);
 
+  const draggable = Boolean(onDragStart);
+
   return (
     <div ref={rootRef} className="relative">
       <button
         type="button"
+        draggable={draggable}
+        onDragStart={
+          draggable
+            ? (e) => {
+                // Required for Firefox to start a drag; also lets us read it on drop.
+                e.dataTransfer.setData("text/plain", deal.id);
+                e.dataTransfer.effectAllowed = "move";
+                onDragStart?.(deal.id);
+              }
+            : undefined
+        }
+        onDragEnd={draggable ? () => onDragEnd?.() : undefined}
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         className={clsx(
           "clay-card w-full rounded-[16px] p-4 text-left transition duration-200",
           "hover:-translate-y-0.5 hover:shadow-clay-float",
+          draggable && "md:cursor-grab md:active:cursor-grabbing",
+          dragging && "clay-lifted",
           pending && "opacity-60 saturate-50",
         )}
       >

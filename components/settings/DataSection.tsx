@@ -6,7 +6,7 @@
 // in-app overwrite, completeness critique #7).
 
 import { useEffect, useState } from "react";
-import { Database, Download, FileDown } from "lucide-react";
+import { Database, Download, FileDown, Sparkles, Trash2 } from "lucide-react";
 import { Section } from "./Section";
 import { ClayButton } from "@/components/ui/Clay";
 
@@ -35,9 +35,14 @@ function formatDate(iso: string): string {
   });
 }
 
+type DemoState = "loading" | "present" | "absent";
+
 export function DataSection() {
   const [backups, setBackups] = useState<BackupEntry[] | null>(null);
   const [dir, setDir] = useState<string>("data/backups");
+  const [demo, setDemo] = useState<DemoState>("loading");
+  const [busy, setBusy] = useState<null | "load" | "clear">(null);
+  const [demoErr, setDemoErr] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -54,6 +59,46 @@ export function DataSection() {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/demo", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { present: false }))
+      .then((data: { present?: boolean }) => {
+        if (!alive) return;
+        setDemo(data.present ? "present" : "absent");
+      })
+      .catch(() => alive && setDemo("absent"));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function runDemo(action: "load" | "clear") {
+    setBusy(action);
+    setDemoErr(null);
+    try {
+      const res = await fetch("/api/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data: { ok?: boolean; present?: boolean; message?: string } = await res
+        .json()
+        .catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setDemoErr(data.message || "Something went wrong. Please try again.");
+        return;
+      }
+      setDemo(data.present ? "present" : "absent");
+      // The dashboard reads SQLite server-side; reload so every screen reflects it.
+      window.location.reload();
+    } catch {
+      setDemoErr("Could not reach the server. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <Section
       title="Data"
@@ -61,6 +106,51 @@ export function DataSection() {
       icon={Database}
       tint="money"
     >
+      {/* Sample data */}
+      <div className="mb-5">
+        <div className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">
+          Sample data
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClayButton
+            tone="money"
+            size="sm"
+            disabled={busy !== null || demo === "loading"}
+            onClick={() => runDemo("load")}
+          >
+            <Sparkles size={15} strokeWidth={2.5} />
+            {busy === "load" ? "Loading…" : demo === "present" ? "Reload sample data" : "Load sample data"}
+          </ClayButton>
+          {demo === "present" && (
+            <ClayButton
+              variant="ghost"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => runDemo("clear")}
+            >
+              <Trash2 size={15} strokeWidth={2.5} />
+              {busy === "clear" ? "Clearing…" : "Clear sample data"}
+            </ClayButton>
+          )}
+          {demo === "present" && (
+            <span className="rounded-full bg-money-soft px-2.5 py-0.5 font-display text-[11px] font-extrabold text-money-deep">
+              loaded
+            </span>
+          )}
+        </div>
+        <p className="mt-2 font-sans text-[12px] text-ink-soft">
+          Fills every screen with a clearly-fake agency (clients, deals, invoices,
+          meetings, ops) so you can try things out. It only adds sample rows —
+          <strong> &ldquo;Clear sample data&rdquo; removes exactly those</strong> and
+          leaves anything real untouched.
+        </p>
+        {demoErr && (
+          <p className="mt-2 rounded-[12px] bg-bad-soft px-3 py-2 font-sans text-[12px] text-bad-deep">
+            {demoErr}
+          </p>
+        )}
+      </div>
+
       {/* Exports */}
       <div className="mb-5">
         <div className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">

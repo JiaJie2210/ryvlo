@@ -9,6 +9,7 @@ import { stripeGetAccount } from "@/lib/connectors/stripe";
 import { calendlyMe, calendlyListEventTypes } from "@/lib/connectors/calendly";
 import { vercelUser, vercelTeams } from "@/lib/connectors/vercel";
 import { sentryOrganizations } from "@/lib/connectors/sentry";
+import { makeDiscoverZone, makeMe, makeOrganizations } from "@/lib/connectors/make";
 
 export interface VerifyResult {
   ok: boolean;
@@ -104,6 +105,38 @@ async function verifySentry(): Promise<VerifyResult> {
   }
 }
 
+async function verifyMake(): Promise<VerifyResult> {
+  try {
+    // The Make token is zone-bound; probe the zones to find the working base URL
+    // before any other call. Persist it into meta so every later call is direct.
+    const base = await makeDiscoverZone();
+    if (!base) return { ok: false, error: "auth failed (no matching Make zone)" };
+    const me = await makeMe(base);
+    let orgs: Array<{ id: string; name: string | null }> = [];
+    try {
+      orgs = (await makeOrganizations(base)).map((o) => ({
+        id: String(o.id),
+        name: o.name ?? null,
+      }));
+    } catch {
+      /* org listing optional for verify */
+    }
+    return {
+      ok: true,
+      meta: {
+        zone_base_url: base,
+        user_id: String(me.id),
+        email: me.email ?? null,
+        organization_id: orgs[0]?.id ?? null,
+        organization_name: orgs[0]?.name ?? null,
+        organizations: orgs,
+      },
+    };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 /** Cheap authed GET for `provider`. Never throws — failures land in `error`. */
 export async function verifyProvider(provider: Provider): Promise<VerifyResult> {
   switch (provider) {
@@ -115,6 +148,8 @@ export async function verifyProvider(provider: Provider): Promise<VerifyResult> 
       return verifyVercel();
     case "sentry":
       return verifySentry();
+    case "make":
+      return verifyMake();
     case "gmail":
       return { ok: false, error: "phase 2" };
     default:

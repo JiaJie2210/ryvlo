@@ -35,3 +35,4 @@ next-env.d.ts
 
 # Leer data: SQLite db, WAL sidecars, backups, logs, secrets — never committed
 /data/
+/.claude/launch.json

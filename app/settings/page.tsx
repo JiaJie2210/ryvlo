@@ -12,6 +12,7 @@ import { GuardrailsSection } from "@/components/settings/GuardrailsSection";
 import { NotificationsSection } from "@/components/settings/NotificationsSection";
 import { DataSection } from "@/components/settings/DataSection";
 import { WorkspaceSection } from "@/components/settings/WorkspaceSection";
+import { SecuritySection } from "@/components/security/SecuritySection";
 import type { SecretStatusRow, SyncStateRow } from "@/components/setup/providers";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,8 @@ export default function SettingsPage() {
         <NotificationsSection flags={flags} quietHours={getSetting("quiet_hours") || "22-7"} />
 
         <DataSection />
+
+        <SecuritySection />
 
         <WorkspaceSection
           timezone={tzSetting}

@@ -1,7 +1,8 @@
-import { ClayCard, GaugeRing, type ClayTone } from "@/components/ui/Clay";
+import { ClayCard, type ClayTone } from "@/components/ui/Clay";
+import { Donut } from "@/components/ui/charts";
 import { formatMoney } from "@/components/money/format";
 
-/** GaugeRing showing collected vs invoiced %, with the underlying totals. */
+/** Donut ring showing collected vs invoiced %, with the underlying totals. */
 export function CollectedGauge({
   collectedCents,
   invoicedCents,
@@ -18,7 +19,14 @@ export function CollectedGauge({
   return (
     <ClayCard depth="raised" tint="money" title="Collected vs invoiced">
       <div className="flex flex-col items-center gap-3">
-        <GaugeRing value={pct} max={100} tone={tone} display={`${pct}%`} size={132} />
+        <Donut
+          value={pct}
+          max={100}
+          tone={tone}
+          centerLabel={`${pct}%`}
+          centerSub="collected"
+          size={140}
+        />
         <div className="flex w-full items-center justify-between px-1">
           <div className="flex flex-col">
             <span className="tnum font-display text-[15px] font-extrabold text-ink">

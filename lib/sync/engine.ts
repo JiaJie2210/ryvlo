@@ -31,6 +31,7 @@ import { syncStripe } from "@/lib/sync/sources/stripe";
 import { syncCalendly } from "@/lib/sync/sources/calendly";
 import { syncVercel } from "@/lib/sync/sources/vercel";
 import { syncSentry } from "@/lib/sync/sources/sentry";
+import { syncMake } from "@/lib/sync/sources/make";
 
 const TICK_MS = 30_000;
 const MAX_BACKOFF = 16;
@@ -55,6 +56,7 @@ const RUNNERS: Record<string, SourceRunner> = {
   calendly: syncCalendly,
   vercel: syncVercel,
   sentry: syncSentry,
+  make: syncMake,
 };
 
 // ===== tick =====

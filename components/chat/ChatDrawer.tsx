@@ -250,8 +250,10 @@ export function ChatDrawer() {
     <aside
       aria-label="Chat with Ryvlo"
       aria-hidden={!open}
-      className={`clay-float fixed bottom-4 right-4 top-4 z-40 flex w-[400px] flex-col overflow-hidden transition-transform duration-[250ms] ease-out ${
-        open ? "translate-x-0" : "pointer-events-none translate-x-[calc(100%+2rem)]"
+      className={`clay-float fixed z-40 flex flex-col overflow-hidden transition-transform duration-[250ms] ease-out
+        inset-x-2 bottom-2 top-2 rounded-[28px]
+        md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:w-[400px] ${
+        open ? "translate-x-0" : "pointer-events-none translate-x-[calc(100%+2.5rem)]"
       }`}
     >
       {/* Header */}
@@ -299,7 +301,7 @@ export function ChatDrawer() {
       </div>
 
       {/* Footer — input well + send */}
-      <footer className="flex items-end gap-2 px-4 pb-4 pt-2">
+      <footer className="pb-safe flex items-end gap-2 px-4 pb-4 pt-2">
         <div
           className="flex-1"
           title={inputDisabled ? "Ryvlo is off — flip the AUTO switch to chat." : undefined}

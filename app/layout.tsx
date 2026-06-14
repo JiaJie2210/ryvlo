@@ -30,7 +30,15 @@ export default function RootLayout({
       <body>
         <AgentProvider>
           <Dock />
-          <main className="pl-[116px] pr-6 py-6">{children}</main>
+          {/*
+            Padding is mobile-first:
+              - phones: no left dock → px-4, plus bottom room for the fixed
+                tab bar (88px) + iOS safe-area (pb-safe).
+              - ≥768px: the left clay dock returns → pl-[116px], normal gutters.
+          */}
+          <main className="px-4 pb-[104px] pt-5 pb-safe md:py-6 md:pl-[116px] md:pr-6">
+            {children}
+          </main>
           <ChatDrawer />
         </AgentProvider>
       </body>

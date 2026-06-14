@@ -138,7 +138,7 @@ export function ProjectCard({ project, pending, onAdvance }: ProjectCardProps) {
 
       {/* Notes popover */}
       {notesOpen && (
-        <div className="clay-float absolute right-4 top-full z-20 mt-2 w-[300px] animate-fade-up p-4">
+        <div className="clay-float absolute inset-x-4 top-full z-20 mt-2 animate-fade-up p-4 sm:inset-x-auto sm:right-4 sm:w-[300px]">
           <p className="mb-1 font-display text-[13px] font-extrabold text-ink">Notes</p>
           {project.notes ? (
             <p className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-ink-soft">

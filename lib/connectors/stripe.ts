@@ -5,7 +5,8 @@
 // cycle, hydrate only the changed invoices + payment_links.
 //
 // EXPORTS the write functions the agent gateway imports:
-//   stripeCreatePaymentLink, stripeDeactivatePaymentLink
+//   stripeCreatePaymentLink, stripeDeactivatePaymentLink,
+//   stripeCreateAndSendInvoice, stripeVoidInvoice
 // plus the read helpers the sync engine uses:
 //   stripeListChangedSinceEvents, stripeGetInvoice, stripeGetPaymentLink.
 
@@ -191,11 +192,97 @@ async function createPaymentLinkImpl(
   });
 }
 
-/** Deactivate (the only clean Stripe undo, hard rule #9). */
+/** Deactivate (the only clean payment-link undo, hard rule #9). */
 export async function stripeDeactivatePaymentLink(id: string): Promise<StripePaymentLink> {
   return httpJson<StripePaymentLink>("stripe", `${BASE}/v1/payment_links/${id}`, {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/x-www-form-urlencoded" },
     body: formEncode({ active: false }),
+  });
+}
+
+function formHeaders(): Record<string, string> {
+  return { ...authHeaders(), "Content-Type": "application/x-www-form-urlencoded" };
+}
+
+/** Find an existing Stripe customer by email, or create one. Used for invoicing. */
+async function resolveCustomer(email: string, name?: string): Promise<string> {
+  const found = await httpJson<StripeList<{ id: string }>>("stripe", `${BASE}/v1/customers`, {
+    headers: authHeaders(),
+    query: { email, limit: 1 },
+  });
+  if (found.data[0]?.id) return found.data[0].id;
+  const created = await httpJson<{ id: string }>("stripe", `${BASE}/v1/customers`, {
+    method: "POST",
+    headers: formHeaders(),
+    body: formEncode({ email, name: name?.slice(0, 250) }),
+  });
+  return created.id;
+}
+
+export interface CreateInvoiceArgs {
+  /** Client billing email — the Stripe customer is resolved/created from it. */
+  customerEmail: string;
+  customerName?: string;
+  amountCents: number;
+  currency: string;
+  description: string;
+  daysUntilDue?: number;
+}
+
+/**
+ * Create an invoice for a customer and SEND it (collection_method=send_invoice).
+ * Flow: resolve customer → invoice item → draft invoice → finalize is implicit on
+ * /send. Returns the finalized invoice. The undo is stripe_void_invoice.
+ * (Gateway-only caller; never invoked outside execute().)
+ */
+export async function stripeCreateAndSendInvoice(
+  args: CreateInvoiceArgs
+): Promise<StripeInvoice> {
+  const customer = await resolveCustomer(args.customerEmail, args.customerName);
+
+  // One-off invoice item against the customer.
+  await httpJson<{ id: string }>("stripe", `${BASE}/v1/invoiceitems`, {
+    method: "POST",
+    headers: formHeaders(),
+    body: formEncode({
+      customer,
+      amount: Math.round(args.amountCents),
+      currency: args.currency.toLowerCase(),
+      description: args.description.slice(0, 250) || "Services",
+    }),
+  });
+
+  // Draft invoice pulling pending items; send-style collection with a due date.
+  const invoice = await httpJson<StripeInvoice>("stripe", `${BASE}/v1/invoices`, {
+    method: "POST",
+    headers: formHeaders(),
+    body: formEncode({
+      customer,
+      collection_method: "send_invoice",
+      days_until_due: args.daysUntilDue ?? 14,
+      description: args.description.slice(0, 1500),
+      pending_invoice_items_behavior: "include",
+    }),
+  });
+
+  // Finalize + email the invoice to the customer.
+  return httpJson<StripeInvoice>("stripe", `${BASE}/v1/invoices/${invoice.id}/send`, {
+    method: "POST",
+    headers: formHeaders(),
+    body: "",
+  });
+}
+
+/**
+ * Void an open invoice (undo for stripe_send_invoice). NOTE: voiding triggers a
+ * Stripe email to the customer — the feed copy must say so (finding 12). Only
+ * 'open' invoices can be voided; paid ones cannot.
+ */
+export async function stripeVoidInvoice(id: string): Promise<StripeInvoice> {
+  return httpJson<StripeInvoice>("stripe", `${BASE}/v1/invoices/${id}/void`, {
+    method: "POST",
+    headers: formHeaders(),
+    body: "",
   });
 }

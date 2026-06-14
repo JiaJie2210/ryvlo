@@ -109,6 +109,44 @@ body {
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 .animate-fade-up { animation: fade-up .35s ease-out both; }
 
+/* List entrances — stagger the first 8 children, capped (design §5). Apply
+   `stagger-up` to a container; each direct child fades up 30ms apart. */
+.stagger-up > * { animation: fade-up .35s ease-out both; }
+.stagger-up > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-up > *:nth-child(2) { animation-delay: 30ms; }
+.stagger-up > *:nth-child(3) { animation-delay: 60ms; }
+.stagger-up > *:nth-child(4) { animation-delay: 90ms; }
+.stagger-up > *:nth-child(5) { animation-delay: 120ms; }
+.stagger-up > *:nth-child(6) { animation-delay: 150ms; }
+.stagger-up > *:nth-child(7) { animation-delay: 180ms; }
+.stagger-up > *:nth-child(8) { animation-delay: 210ms; }
+.stagger-up > *:nth-child(n+9) { animation-delay: 210ms; }
+
+/* Kanban drag — the lifted card (design §5: lift → float + rotate-2 + scale-105,
+   drop settles with one small squish). `clay-lifted` is applied while dragging;
+   `clay-drop-settle` plays once on drop. */
+@keyframes clay-drop-settle {
+  0%   { transform: scale(1.03); }
+  55%  { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+.clay-lifted {
+  box-shadow: var(--shadow-clay-float);
+  transform: rotate(2deg) scale(1.04);
+  opacity: 0.92;
+}
+.clay-drop-target { background: var(--color-clay-3) !important; }
+.clay-drop-settle { animation: clay-drop-settle 220ms var(--ease-squish); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .stagger-up > * { animation-delay: 0ms !important; }
+  .clay-lifted { transform: none; }
 }
+
+/* ===== Mobile shell ===== */
+/* iOS safe-area helpers for the bottom tab bar. On desktop these are 0. */
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@utility bottom-safe { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+/* full dynamic-viewport height (mobile browser chrome aware) */
+@utility h-dvh-screen { height: 100dvh; }

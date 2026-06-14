@@ -376,4 +376,25 @@ INSERT INTO sync_state (source, enabled, interval_seconds, next_due_at, auth_sta
   ('sentry',   0, 600,  strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'unconfigured'),
   ('_backup',  1, 86400, strftime('%Y-%m-%dT%H:%M:%fZ','now', '+1 day'), 'ok');
 `,
+  // ===== v2: Phase-2 Make sync, auth rate-limiting, demo-data tracking =====
+  `
+-- login attempt log for rate-limiting / lockout
+CREATE TABLE auth_attempts (
+  id TEXT PRIMARY KEY,
+  at TEXT NOT NULL,
+  ok INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_auth_attempts_at ON auth_attempts(at);
+
+-- precise tracking of demo/sample rows so "Clear sample data" removes exactly them
+CREATE TABLE demo_rows (
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL
+);
+CREATE INDEX idx_demo_rows ON demo_rows(table_name);
+
+-- Make.com becomes a syncable source (Phase 2), disabled until a token is added
+INSERT OR IGNORE INTO sync_state (source, enabled, interval_seconds, next_due_at, auth_status)
+VALUES ('make', 0, 600, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'unconfigured');
+`,
 ];

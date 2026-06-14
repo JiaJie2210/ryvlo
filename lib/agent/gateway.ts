@@ -56,6 +56,8 @@ export interface ActionResult {
 
 export type UndoKind =
   | "stripe_deactivate_link"
+  | "stripe_void_invoice"
+  | "vercel_promote_previous"
   | "sentry_unresolve"
   | "local_restore";
 
@@ -323,6 +325,26 @@ export async function undo(actionId: string): Promise<UndoOutcome> {
         if (!linkId) return { ok: false, message: "No payment link id to deactivate." };
         await stripeDeactivatePaymentLink(linkId);
         message = `Deactivated payment link ${linkId}.`;
+        break;
+      }
+      case "stripe_void_invoice": {
+        const { stripeVoidInvoice } = await import("@/lib/connectors/stripe");
+        const invoiceId = String(desc.externalId ?? desc.invoiceId ?? "");
+        if (!invoiceId) return { ok: false, message: "No invoice id to void." };
+        await stripeVoidInvoice(invoiceId);
+        // Honest copy (finding 12): voiding notifies the client via Stripe.
+        message = `Voided invoice ${invoiceId}. Note: Stripe emails the client when an invoice is voided.`;
+        break;
+      }
+      case "vercel_promote_previous": {
+        const { vercelRollback } = await import("@/lib/connectors/vercel");
+        const projectId = String(desc.projectId ?? "");
+        const previousDeploymentId = String(desc.previousDeploymentId ?? "");
+        if (!projectId || !previousDeploymentId) {
+          return { ok: false, message: "No previous deployment captured to roll back to." };
+        }
+        await vercelRollback(projectId, previousDeploymentId);
+        message = `Rolled production back to deployment ${previousDeploymentId}.`;
         break;
       }
       case "sentry_unresolve": {

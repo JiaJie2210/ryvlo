@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import clsx from "clsx";
 import { Plus, Users } from "lucide-react";
 import { ClayButton, StatBubble } from "@/components/ui/Clay";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -28,6 +29,9 @@ export function CrmBoard({ deals: initialDeals }: CrmBoardProps) {
   const [deals, setDeals] = useState<DealCardData[]>(initialDeals);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Desktop drag-drop state: which card is in hand + which column is hovered.
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overStage, setOverStage] = useState<DealStage | null>(null);
 
   // Group + sum per stage in one pass.
   const byStage = useMemo(() => {
@@ -72,6 +76,17 @@ export function CrmBoard({ deals: initialDeals }: CrmBoardProps) {
     }
   }
 
+  // Drop a dragged card onto a column → move it there (no-op if same stage).
+  function handleDrop(stage: DealStage) {
+    const id = draggingId;
+    setOverStage(null);
+    setDraggingId(null);
+    if (!id) return;
+    const card = deals.find((d) => d.id === id);
+    if (!card || card.stage === stage) return;
+    void move(id, stage);
+  }
+
   if (deals.length === 0) {
     return (
       <>
@@ -101,15 +116,35 @@ export function CrmBoard({ deals: initialDeals }: CrmBoardProps) {
         onNew={() => setModalOpen(true)}
       />
 
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:snap-none md:px-0">
         {DEAL_STAGES.map((stage) => {
           const cards = byStage.get(stage.key) ?? [];
           const sumCents = cards.reduce((s, d) => s + (d.value_cents ?? 0), 0);
+          const isOver = overStage === stage.key && draggingId !== null;
           return (
             <section
               key={stage.key}
               aria-label={`${stage.label} stage`}
-              className="clay-well flex w-[300px] shrink-0 flex-col gap-3 p-3"
+              onDragOver={(e) => {
+                // Only react while a card is actually in hand.
+                if (!draggingId) return;
+                e.preventDefault(); // allow drop
+                e.dataTransfer.dropEffect = "move";
+                if (overStage !== stage.key) setOverStage(stage.key);
+              }}
+              onDragLeave={(e) => {
+                // Ignore leaves into descendants; clear only on a real exit.
+                if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                if (overStage === stage.key) setOverStage(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDrop(stage.key);
+              }}
+              className={clsx(
+                "clay-well flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col gap-3 p-3 transition-colors duration-150 sm:w-[300px]",
+                isOver && "clay-drop-target",
+              )}
             >
               {/* Column header */}
               <div className="flex items-center justify-between px-1">
@@ -127,7 +162,7 @@ export function CrmBoard({ deals: initialDeals }: CrmBoardProps) {
               </div>
 
               {/* Cards */}
-              <div className="flex flex-col gap-3">
+              <div className="stagger-up flex flex-col gap-3">
                 {cards.length === 0 ? (
                   <p className="px-1 py-6 text-center font-sans text-[12px] text-ink-faint">
                     Nothing here
@@ -139,6 +174,12 @@ export function CrmBoard({ deals: initialDeals }: CrmBoardProps) {
                       deal={d}
                       pending={pendingId === d.id}
                       onMove={move}
+                      dragging={draggingId === d.id}
+                      onDragStart={setDraggingId}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setOverStage(null);
+                      }}
                     />
                   ))
                 )}
@@ -172,7 +213,10 @@ function Header({
         </span>
         <div>
           <h1 className="font-display text-[22px] font-black text-ink">Pipeline</h1>
-          <p className="font-sans text-[13px] text-ink-soft">Click a deal to move its stage</p>
+          <p className="font-sans text-[13px] text-ink-soft">
+            <span className="hidden sm:inline">Drag a deal between columns, or tap to move it</span>
+            <span className="sm:hidden">Tap a deal to move its stage</span>
+          </p>
         </div>
       </div>
       <div className="flex items-center gap-3">

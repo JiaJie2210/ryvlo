@@ -9,6 +9,7 @@ import { z } from "zod";
 import { db, uuid } from "@/lib/db";
 import { nowIso } from "@/lib/time";
 import { execute, type ActionResult, type GatewayResult } from "@/lib/agent/gateway";
+import { getMeta, getSecret } from "@/lib/secrets";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 // ---- result helpers ----
@@ -27,6 +28,61 @@ function fromGateway(g: GatewayResult): CallToolResult {
   }
   // success | dry_run
   return text(g.summary);
+}
+
+// ---- Gmail SMTP (nodemailer + app password) ----
+
+interface GmailMeta {
+  /** The Gmail address the app password belongs to (the From + SMTP user). */
+  email?: string | null;
+  /** Optional display name for the From header. */
+  from_name?: string | null;
+}
+
+interface SendEmailParams {
+  to: string;
+  subject: string;
+  body: string;
+  /** Message-Id of the email being replied to (enables threading). */
+  inReplyTo?: string;
+  /** Full References chain (space-separated message-ids), if replying. */
+  references?: string;
+}
+
+/**
+ * Send a plain-text email over Gmail SMTP using the stored app password. The
+ * Gmail secret's token IS the 16-char app password; its meta carries the address.
+ * Threading headers (In-Reply-To / References) are set when replying so the
+ * message lands in the right Gmail thread (design 07 finding 7). Returns the
+ * sent Message-Id.
+ */
+async function sendGmail(params: SendEmailParams): Promise<{ messageId: string | null }> {
+  const secret = getSecret("gmail");
+  if (!secret || secret.status !== "ok") {
+    throw new Error("Gmail is not configured (no valid app password).");
+  }
+  const meta = getMeta<GmailMeta>("gmail");
+  const user = meta?.email;
+  if (!user) {
+    throw new Error("Gmail address not configured (re-verify the Gmail app password).");
+  }
+  const nodemailer = (await import("nodemailer")).default;
+  const transport = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: { user, pass: secret.token },
+  });
+  const from = meta?.from_name ? `${meta.from_name} <${user}>` : user;
+  const info = await transport.sendMail({
+    from,
+    to: params.to,
+    subject: params.subject,
+    text: params.body,
+    ...(params.inReplyTo ? { inReplyTo: params.inReplyTo } : {}),
+    ...(params.references ? { references: params.references } : {}),
+  });
+  return { messageId: info.messageId ?? null };
 }
 
 // ---- Stripe payment link ----
@@ -163,6 +219,155 @@ const sentryAckIssue = tool(
   }
 );
 
+// ---- Make: retry a failed automation (DLQ) ----
+
+const makeRetryDlq = tool(
+  "make_retry_dlq",
+  `Retry a failed Make.com automation run. Call this when an automation scenario has an incomplete/errored execution (a "scenario_failed" alert, or a failed run in ryvlo-data) that is safe to reprocess — e.g. a transient API hiccup. Pass the scenario's make_id; the oldest stuck item is retried. Capped at 3 retries per scenario per day server-side — if denied, surface it to Jie and do not loop. Retrying is idempotent (it reprocesses the same item); there is no undo.`,
+  {
+    scenario_id: z.string().describe("Make scenario make_id (from a scenario_failed alert or ryvlo-data)"),
+    dlq_id: z.string().optional().describe("specific incomplete-execution id; omit to retry the oldest"),
+  },
+  async (args): Promise<CallToolResult> => {
+    const scenario = db
+      .prepare("SELECT make_id, name FROM automation_scenarios WHERE make_id = ?")
+      .get(args.scenario_id) as { make_id: string; name: string | null } | undefined;
+    const label = scenario?.name ?? args.scenario_id;
+    const g = await execute({
+      actionType: "make_retry_dlq",
+      summary: `Retried Make automation: ${label}`,
+      input: args,
+      entityRef: `scenario:${args.scenario_id}`,
+      // Scoped cap: 3 retries per scenario per day (design 05 §3 caps).
+      scopeKey: args.scenario_id,
+      scopeCapPerDay: 3,
+      notifyCategory: "failures",
+      exec: async (): Promise<ActionResult> => {
+        const { makeRetryDlq: retry } = await import("@/lib/connectors/make");
+        const r = await retry({ scenarioId: args.scenario_id, dlqId: args.dlq_id });
+        return {
+          externalId: r.dlqId,
+          data: { dlqId: r.dlqId, scenarioId: r.scenarioId },
+          summary: `Retried automation "${label}" (item ${r.dlqId}).`,
+        };
+      },
+    });
+    return fromGateway(g);
+  }
+);
+
+// ---- Vercel: redeploy (undo = instant rollback to the prior production deploy) ----
+
+const vercelRedeploy = tool(
+  "vercel_redeploy",
+  `Redeploy a Vercel project from an existing deployment. Call this when a deployment failed transiently (a "deploy_failed" alert) and a clean rebuild is warranted, or when Jie asks. Pass the project's Vercel id/name and the source deployment id to clone. Capped at 3 redeploys per project per day server-side. This is reversible — the feed offers Undo, which performs an INSTANT ROLLBACK to whatever deployment was in production before this redeploy (the prior deployment is captured up front).`,
+  {
+    project_id: z.string().describe("Vercel project id or name (project_id_vercel from ryvlo-data)"),
+    deployment_id: z.string().describe("Vercel deployment id (vercel_id) to redeploy/clone"),
+  },
+  async (args): Promise<CallToolResult> => {
+    // Capture the current production deployment BEFORE redeploying so the undo can
+    // roll back to exactly it (design 07 finding 12).
+    let previousDeploymentId: string | null = null;
+    try {
+      const { vercelGetProductionDeployment } = await import("@/lib/connectors/vercel");
+      previousDeploymentId = (await vercelGetProductionDeployment(args.project_id))?.id ?? null;
+    } catch {
+      // If we can't read the current production deployment, proceed but record no
+      // undo rather than guessing — a wrong rollback target is worse than none.
+      previousDeploymentId = null;
+    }
+
+    const g = await execute({
+      actionType: "vercel_redeploy",
+      summary: `Redeployed Vercel project ${args.project_id}`,
+      input: args,
+      entityRef: `vercel_project:${args.project_id}`,
+      scopeKey: args.project_id,
+      scopeCapPerDay: 3,
+      notifyCategory: "failures",
+      exec: async (): Promise<ActionResult> => {
+        const { vercelRedeploy: redeploy } = await import("@/lib/connectors/vercel");
+        const r = await redeploy({
+          deploymentId: args.deployment_id,
+          projectIdOrName: args.project_id,
+          previousDeploymentId,
+        });
+        return {
+          externalId: r.id,
+          data: { newDeploymentId: r.id, url: r.url, previousDeploymentId },
+          summary: `Redeployed ${args.project_id}${r.url ? ` → ${r.url}` : ""}.`,
+        };
+      },
+      // Undo only when we captured a prior deployment to roll back to.
+      undo: previousDeploymentId
+        ? {
+            kind: "vercel_promote_previous",
+            projectId: args.project_id,
+            previousDeploymentId,
+          }
+        : undefined,
+    });
+    return fromGateway(g);
+  }
+);
+
+// ---- Stripe: create + send a real invoice (undo = void) ----
+
+const stripeSendInvoice = tool(
+  "stripe_send_invoice",
+  `Create a Stripe invoice for a known client and SEND it (the client receives a real Stripe email). Call this when work is delivered and no invoice exists yet, or when Jie asks to invoice a client. Amount is in CENTS. Only against an existing client that has a billing_email on file; if there is no billing email, do NOT invent one — tell Jie. The per-action and daily money caps and the single default currency are enforced server-side. This is reversible by VOIDING, but voiding emails the client a cancellation notice — the feed says so. If unsure, create a payment link or draft instead.`,
+  {
+    client_id: z.string().describe("clients.id to invoice (must have billing_email)"),
+    amount_cents: z.number().int().positive().describe("amount in cents"),
+    currency: z.string().length(3).default("USD").describe("ISO currency, must equal the default"),
+    description: z.string().min(1).max(200).describe("what the invoice is for (client-visible)"),
+    days_until_due: z.number().int().min(1).max(120).default(14).describe("payment terms in days"),
+  },
+  async (args): Promise<CallToolResult> => {
+    const client = db
+      .prepare("SELECT id, name, billing_email FROM clients WHERE id = ? AND deleted_at IS NULL")
+      .get(args.client_id) as
+      | { id: string; name: string; billing_email: string | null }
+      | undefined;
+    if (!client) return text(`DENIED: no client ${args.client_id}.`);
+    if (!client.billing_email) {
+      return text(
+        `DENIED: client ${client.name} has no billing_email on file. Ask Jie to add one or draft instead.`
+      );
+    }
+
+    const g = await execute({
+      actionType: "stripe_send_invoice",
+      summary: `Invoice $${(args.amount_cents / 100).toFixed(2)} → ${client.name}: ${args.description}`,
+      input: args,
+      amountCents: args.amount_cents,
+      currency: args.currency,
+      recipient: client.billing_email,
+      entityRef: `client:${client.id}`,
+      notifyCategory: "sends",
+      exec: async (): Promise<ActionResult> => {
+        const { stripeCreateAndSendInvoice } = await import("@/lib/connectors/stripe");
+        const inv = await stripeCreateAndSendInvoice({
+          customerEmail: client.billing_email!,
+          customerName: client.name,
+          amountCents: args.amount_cents,
+          currency: args.currency,
+          description: args.description,
+          daysUntilDue: args.days_until_due,
+        });
+        return {
+          externalId: inv.id,
+          data: { invoiceId: inv.id, number: inv.number, url: inv.hosted_invoice_url },
+          summary: `Invoiced ${client.name} $${(args.amount_cents / 100).toFixed(2)} (${inv.number ?? inv.id})${inv.hosted_invoice_url ? `: ${inv.hosted_invoice_url}` : ""}.`,
+        };
+      },
+      undo: { kind: "stripe_void_invoice" },
+    });
+    return fromGateway(g);
+  }
+);
+
 // ---- Gmail draft (Phase 1: store a local note, no SMTP) ----
 
 const gmailCreateDraft = tool(
@@ -188,6 +393,52 @@ const gmailCreateDraft = tool(
            VALUES (?, 'note', ?, ?, 'agent', ?, ?)`
         ).run(id, `Email draft: ${args.subject}`, bodyMd, now, now);
         return { externalId: id, summary: `Saved email draft to ${args.to}: "${args.subject}".` };
+      },
+    });
+    return fromGateway(g);
+  }
+);
+
+// ---- Gmail send (Phase 2: real SMTP; recipient wall server-enforced) ----
+
+const gmailSendEmail = tool(
+  "gmail_send_email",
+  `SEND an email directly via Gmail. Use this ONLY for routine messages to a client contact that Jie has marked send-eligible (auto_email_ok) — invoice nudges, confirmations, short logistics. The recipient wall is enforced server-side: if the recipient is not a send-eligible contact, the send is DENIED and you must call gmail_create_draft instead. When replying to an existing email, pass in_reply_to and references (the original Message-Id chain) so it threads correctly. Daily send cap enforced server-side. Tone-sensitive, first-contact, or money-discussion emails: draft, do not send. There is no undo on a sent email — write it as if Jie is reading over your shoulder.`,
+  {
+    to: z.string().describe("recipient email address (must be a send-eligible contact)"),
+    subject: z.string().min(1).max(200).describe("email subject"),
+    body: z.string().min(1).max(8000).describe("plain-text email body"),
+    in_reply_to: z
+      .string()
+      .optional()
+      .describe("Message-Id of the email being replied to (for threading)"),
+    references: z
+      .string()
+      .optional()
+      .describe("space-separated Message-Id chain of the thread (for threading)"),
+  },
+  async (args): Promise<CallToolResult> => {
+    const g = await execute({
+      actionType: "gmail_send_email",
+      summary: `Email sent to ${args.to}: ${args.subject}`,
+      input: { to: args.to, subject: args.subject, body: args.body },
+      recipient: args.to,
+      // Server-enforced recipient wall (CLAUDE.md #8): non-eligible → denied.
+      requireSendEligible: true,
+      notifyCategory: "sends",
+      exec: async (): Promise<ActionResult> => {
+        const r = await sendGmail({
+          to: args.to,
+          subject: args.subject,
+          body: args.body,
+          inReplyTo: args.in_reply_to,
+          references: args.references,
+        });
+        return {
+          externalId: r.messageId ?? undefined,
+          summary: `Sent email to ${args.to}: "${args.subject}".`,
+        };
+        // No undo: a sent email is unsendable (design 05 §3).
       },
     });
     return fromGateway(g);
@@ -542,9 +793,13 @@ function rewriteLocalUndoId(g: GatewayResult, _table: string): CallToolResult {
 export const writeTools = [
   stripeCreatePaymentLink,
   stripePrepareRefund,
+  stripeSendInvoice,
   calendlySingleUseLink,
   sentryAckIssue,
+  makeRetryDlq,
+  vercelRedeploy,
   gmailCreateDraft,
+  gmailSendEmail,
   createTask,
   completeTask,
   createDeal,

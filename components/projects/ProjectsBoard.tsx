@@ -72,7 +72,7 @@ export function ProjectsBoard({ projects: initial }: ProjectsBoardProps) {
           onAction={() => setModalOpen(true)}
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="stagger-up flex flex-col gap-4">
           {projects.map((p) => (
             <ProjectCard
               key={p.id}
