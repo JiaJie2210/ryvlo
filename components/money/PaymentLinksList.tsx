@@ -1,3 +1,5 @@
+"use client";
+
 import { Link2 } from "lucide-react";
 import { ClayCard } from "@/components/ui/Clay";
 import { formatMoney } from "@/components/money/format";

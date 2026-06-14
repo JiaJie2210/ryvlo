@@ -1,12 +1,11 @@
 /**
- * Ryvlo — the original "Ryv" mascot: a clay spark-sentinel. A rounded violet
- * clay head with a sleek dark visor, a glowing eye-band, a spark crest, little
- * side fins, and floating accent bits. Layered inline SVG, CSS-driven states.
- * Design: docs/design/06-ui-clay-design.md §3.
+ * Ryvlo — the mascot: a cute violet clay slime. Gooey gel body with a flat
+ * wobbling base, glossy shine, big cute eyes, blush, and a drip. Layered inline
+ * SVG, CSS-driven states. Design: docs/design/06-ui-clay-design.md §3.
  *
- * States: idle / thinking / acting / alert / off — all implemented via the
- * visor glow (color + motion) so every size stays legible. Exports
- * (Ryvlo / RyvloState / RyvloSize) are unchanged so every import keeps working.
+ * States idle / thinking / acting / alert / off (idle + off fully realized; the
+ * others tint/shift the face). Exports (Ryvlo / RyvloState / RyvloSize) are
+ * unchanged so every import keeps working.
  */
 
 export type RyvloState = "idle" | "thinking" | "acting" | "alert" | "off";
@@ -19,36 +18,27 @@ interface RyvloProps {
 }
 
 const CSS = `
-.ryv-bob { animation: blob-bob 3.6s ease-in-out infinite; }
-.ryv-bob-fast { animation: blob-bob 2.2s ease-in-out infinite; }
-.ryv-shadow { animation: ryv-shadow 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes ryv-shadow { 0%,100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.86); opacity: .6; } }
-.ryv-glow { animation: ryv-glow 3s ease-in-out infinite; }
-@keyframes ryv-glow { 0%,100% { opacity: .85; } 50% { opacity: .35; } }
-.ryv-blink { animation: ryv-blink 5.5s infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes ryv-blink { 0%,93%,100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
-.ryv-scan { animation: ryv-scan 1.5s ease-in-out infinite; }
-@keyframes ryv-scan { 0% { transform: translateX(-13px); opacity: 0; } 25%,75% { opacity: 1; } 100% { transform: translateX(13px); opacity: 0; } }
-.ryv-spark { animation: ryv-spark 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes ryv-spark { 0%,100% { transform: scale(1) rotate(0deg); opacity: .95; } 50% { transform: scale(1.25) rotate(45deg); opacity: .7; } }
-.ryv-orbit { animation: ryv-orbit 6s linear infinite; transform-box: fill-box; transform-origin: 60px 62px; }
-@keyframes ryv-orbit { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-.ryv-z { animation: ryvloM-z 3s ease-out infinite; }
+.slime-body { animation: slime-wobble 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 60px 98px; }
+.slime-body-fast { animation: slime-wobble 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 60px 98px; }
+@keyframes slime-wobble { 0%,100% { transform: scale(1,1); } 30% { transform: scale(1.06,0.94); } 60% { transform: scale(0.97,1.03); } }
+.slime-shadow { animation: slime-shadow 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes slime-shadow { 0%,100% { transform: scaleX(1); opacity: .85; } 30% { transform: scaleX(1.08); opacity: .65; } }
+.slime-blink { animation: slime-blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes slime-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.slime-drip { animation: slime-drip 4.5s ease-in infinite; }
+@keyframes slime-drip { 0%,55% { opacity: 0; transform: translateY(0); } 62% { opacity: .9; } 85% { opacity: .9; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(12px); } }
+.slime-z { animation: ryvloM-z 3s ease-out infinite; }
 @keyframes ryvloM-z { 0% { opacity: 0; transform: translateY(4px); } 25% { opacity: .9; } 65% { opacity: 0; transform: translateY(-9px); } 100% { opacity: 0; transform: translateY(-9px); } }
 `;
 
 export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
   const off = state === "off";
-  const thinking = state === "thinking";
   const acting = state === "acting";
+  const thinking = state === "thinking";
   const alert = state === "alert";
 
-  const bodyFill = off ? "url(#ryvBodyOff)" : "url(#ryvBody)";
-  const sparkColor = off ? "#AFAACA" : alert ? "#FFB020" : "#B3A1FF";
-  // visor eye-band glow color shifts with state
-  const eyeColor = off ? "#5B5870" : alert ? "#FF6A5A" : acting ? "#9D85FF" : "#C9B6FF";
-  const bobClass = off ? undefined : acting || thinking ? "ryv-bob-fast" : "ryv-bob";
-  const lean = acting ? "rotate(3 60 62)" : alert ? "rotate(-2 60 62)" : undefined;
+  const bodyFill = off ? "url(#slimeOff)" : alert ? "url(#slimeAlert)" : "url(#slimeBody)";
+  const bodyClass = off ? undefined : acting || thinking ? "slime-body-fast" : "slime-body";
 
   return (
     <svg
@@ -62,101 +52,88 @@ export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
     >
       <style>{CSS}</style>
       <defs>
-        <linearGradient id="ryvBody" x1="0.32" y1="0" x2="0.68" y2="1">
-          <stop offset="0%" stopColor="#9D85FF" />
+        <linearGradient id="slimeBody" x1="0.3" y1="0" x2="0.7" y2="1">
+          <stop offset="0%" stopColor="#A78BFF" />
           <stop offset="55%" stopColor="#7C5CFF" />
-          <stop offset="100%" stopColor="#6847E8" />
+          <stop offset="100%" stopColor="#6340E0" />
         </linearGradient>
-        <linearGradient id="ryvBodyOff" x1="0.32" y1="0" x2="0.68" y2="1">
+        <linearGradient id="slimeAlert" x1="0.3" y1="0" x2="0.7" y2="1">
+          <stop offset="0%" stopColor="#FFC95C" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id="slimeOff" x1="0.3" y1="0" x2="0.7" y2="1">
           <stop offset="0%" stopColor="#C9C5DC" />
           <stop offset="100%" stopColor="#AFAACA" />
         </linearGradient>
-        <linearGradient id="ryvVisor" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3A3357" />
-          <stop offset="100%" stopColor="#241F3B" />
-        </linearGradient>
-        <filter id="ryvBlur" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="2.4" />
-        </filter>
       </defs>
 
-      {/* contact shadow */}
+      {/* puddle shadow */}
       <ellipse
-        cx="60" cy="111" rx="30" ry="6"
+        cx="60" cy="106" rx="38" ry="7"
         fill="rgba(76,66,128,0.18)"
-        style={{ filter: "blur(6px)" }}
-        className={off ? undefined : "ryv-shadow"}
+        style={{ filter: "blur(5px)" }}
+        className={off ? undefined : "slime-shadow"}
       />
 
-      <g className={bobClass}>
-        <g transform={lean}>
-          {/* spark crest — a 4-point diamond spark on a short stem */}
-          <line x1="60" y1="24" x2="60" y2="15" stroke={sparkColor} strokeWidth="3" strokeLinecap="round" />
-          <path
-            d="M 60 4 L 63.5 11 L 60 18 L 56.5 11 Z"
-            fill={sparkColor}
-            className={off ? undefined : "ryv-spark"}
-          />
+      <g className={bodyClass}>
+        {/* gooey slime body — wide wobbling base, domed top */}
+        <path
+          d="M 22 100
+             C 9 100, 14 72, 20 54
+             C 28 33, 43 24, 60 24
+             C 77 24, 92 33, 100 54
+             C 106 72, 111 100, 98 100
+             C 90 100, 86 102, 78 100
+             C 72 102, 66 100, 60 101
+             C 52 102, 46 100, 40 101
+             C 33 102, 30 100, 22 100 Z"
+          fill={bodyFill}
+        />
+        {/* big gel shine, top-left */}
+        <ellipse cx="40" cy="46" rx="16" ry="11" fill="#FFFFFF" opacity="0.42" style={{ filter: "blur(6px)" }} />
+        <circle cx="34" cy="40" r="4" fill="#FFFFFF" opacity="0.85" />
 
-          {/* side fins */}
-          <rect x="14" y="54" width="10" height="18" rx="5" fill={bodyFill} />
-          <rect x="96" y="54" width="10" height="18" rx="5" fill={bodyFill} />
+        {/* blush */}
+        {!off && (
+          <>
+            <ellipse cx="33" cy="74" rx="7" ry="4.5" fill="#FF7A68" opacity="0.34" />
+            <ellipse cx="87" cy="74" rx="7" ry="4.5" fill="#FF7A68" opacity="0.34" />
+          </>
+        )}
 
-          {/* head — soft clay squircle */}
-          <path
-            d="M 60 22 C 38 22, 24 37, 24 60 C 24 85, 40 102, 60 102 C 80 102, 96 85, 96 60 C 96 37, 82 22, 60 22 Z"
-            fill={bodyFill}
-          />
-          {/* clay sheen */}
-          <ellipse cx="42" cy="42" rx="17" ry="10" fill="#FFFFFF" opacity="0.36" style={{ filter: "blur(7px)" }} />
-
-          {/* visor band */}
-          <rect x="31" y="50" width="58" height="23" rx="11.5" fill="url(#ryvVisor)" />
-          <rect x="35" y="53" width="50" height="5" rx="2.5" fill="#FFFFFF" opacity="0.12" />
-
-          {/* eye-band glow inside the visor */}
-          <g clipPath="none">
-            {off ? (
-              <rect x="52" y="61" width="16" height="3" rx="1.5" fill={eyeColor} />
-            ) : thinking ? (
-              <g>
-                <rect x="40" y="59" width="40" height="6" rx="3" fill={eyeColor} opacity="0.18" />
-                <rect x="47" y="58" width="9" height="8" rx="4" fill={eyeColor} className="ryv-scan" filter="url(#ryvBlur)" />
-                <rect x="47" y="58" width="9" height="8" rx="4" fill="#FFFFFF" className="ryv-scan" />
-              </g>
-            ) : (
-              <g className="ryv-blink">
-                {/* glow halo */}
-                <g className={acting ? undefined : "ryv-glow"}>
-                  <rect x="42" y="58" width="11" height="8" rx="4" fill={eyeColor} filter="url(#ryvBlur)" />
-                  <rect x="67" y="58" width="11" height="8" rx="4" fill={eyeColor} filter="url(#ryvBlur)" />
-                </g>
-                {/* crisp eyes */}
-                <rect x="44" y="59" width="8" height="7" rx="3.5" fill="#FFFFFF" />
-                <rect x="68" y="59" width="8" height="7" rx="3.5" fill="#FFFFFF" />
-              </g>
-            )}
-          </g>
-
-          {/* little mouth chip below the visor */}
-          <path
-            d={off ? "M 56 84 L 64 84" : alert ? "M 55 86 Q 60 82 65 86" : "M 54 84 Q 60 89 66 84"}
-            stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.65"
-          />
+        {/* eyes */}
+        <g>
+          {off ? (
+            <>
+              <rect x="40" y="62" width="11" height="2.5" rx="1.25" fill="#3A2F6B" />
+              <rect x="69" y="62" width="11" height="2.5" rx="1.25" fill="#3A2F6B" />
+            </>
+          ) : (
+            <g className="slime-blink">
+              <ellipse cx="46" cy="62" rx="6" ry="8.5" fill="#3A2F6B" />
+              <ellipse cx="74" cy="62" rx="6" ry="8.5" fill="#3A2F6B" />
+              {/* eye sparkle */}
+              <circle cx="48" cy="59" r="2.1" fill="#FFFFFF" />
+              <circle cx="76" cy="59" r="2.1" fill="#FFFFFF" />
+            </g>
+          )}
         </g>
 
-        {/* floating accent bits — orbit slowly when active */}
-        {!off && (
-          <g className={thinking || acting ? "ryv-orbit" : undefined} opacity="0.9">
-            <circle cx="100" cy="40" r="2.6" fill={sparkColor} />
-            <circle cx="20" cy="84" r="2" fill={sparkColor} opacity="0.7" />
-          </g>
-        )}
+        {/* mouth */}
+        <path
+          d={off ? "M 56 80 L 64 80" : alert ? "M 55 80 Q 60 76 65 80" : "M 53 79 Q 60 86 67 79"}
+          stroke="#3A2F6B" strokeWidth="2.6" strokeLinecap="round" fill="none"
+        />
       </g>
+
+      {/* a little drip running off the base (idle charm) */}
+      {!off && (
+        <path d="M 96 92 q 3 6 0 11 q -3 -5 0 -11 Z" fill="url(#slimeBody)" className="slime-drip" />
+      )}
 
       {/* asleep z */}
       {off && (
-        <text x="90" y="34" fontSize="16" fontWeight="800" fill="#A7A3C2" fontFamily="var(--font-display)" className="ryv-z">z</text>
+        <text x="92" y="40" fontSize="16" fontWeight="800" fill="#A7A3C2" fontFamily="var(--font-display)" className="slime-z">z</text>
       )}
     </svg>
   );

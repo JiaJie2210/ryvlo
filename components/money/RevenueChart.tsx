@@ -1,3 +1,5 @@
+"use client";
+
 import { ClayCard } from "@/components/ui/Clay";
 import { BarChart, type BarDatum } from "@/components/ui/charts";
 import { formatMoney } from "@/components/money/format";

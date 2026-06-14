@@ -1,3 +1,5 @@
+"use client";
+
 import { Rocket } from "lucide-react";
 import { ClayCard } from "@/components/ui/Clay";
 import type { Deployment } from "@/lib/db/types";

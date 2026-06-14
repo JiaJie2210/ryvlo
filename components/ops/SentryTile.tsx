@@ -1,3 +1,5 @@
+"use client";
+
 import { Bug } from "lucide-react";
 import { ClayCard } from "@/components/ui/Clay";
 import type { ErrorIssue } from "@/lib/db/types";

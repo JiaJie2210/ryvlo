@@ -1,3 +1,5 @@
+"use client";
+
 import { FileText } from "lucide-react";
 import { ClayCard } from "@/components/ui/Clay";
 import { formatMoney, ageDays } from "@/components/money/format";
