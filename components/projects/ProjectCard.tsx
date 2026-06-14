@@ -61,6 +61,10 @@ export function ProjectCard({ project, pending, onAdvance }: ProjectCardProps) {
       ref={notesRef}
       className={clsx(
         "clay-card relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center",
+        // The stagger-up entrance leaves a lingering transform on each card, so
+        // every card is its own stacking context. Raise the open card above the
+        // ones below it, or its notes popover paints behind the next card.
+        notesOpen ? "z-30" : "z-0",
         pending && "opacity-60 saturate-50",
       )}
     >

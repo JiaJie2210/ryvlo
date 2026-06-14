@@ -23,11 +23,12 @@ export function StageStepper({ status, onPick, pending }: StageStepperProps) {
   const currentIdx = PROJECT_STAGE_INDEX[status];
 
   return (
-    <div
-      className={clsx("flex items-center", pending && "opacity-60 saturate-50")}
-      role="group"
-      aria-label={`Stage: ${PROJECT_STAGES[currentIdx].label}`}
-    >
+    <div className="flex flex-col items-center gap-1.5">
+      <div
+        className={clsx("flex items-center", pending && "opacity-60 saturate-50")}
+        role="group"
+        aria-label={`Stage: ${PROJECT_STAGES[currentIdx].label}`}
+      >
       {PROJECT_STAGES.map((stage, i) => {
         const done = i < currentIdx;
         const current = i === currentIdx;
@@ -95,6 +96,13 @@ export function StageStepper({ status, onPick, pending }: StageStepperProps) {
           </div>
         );
       })}
+      </div>
+      <span className="font-sans text-[11px] font-semibold text-projects-deep">
+        {PROJECT_STAGES[currentIdx].label}
+        {onPick && (
+          <span className="ml-1 font-normal text-ink-faint">· tap a dot to change</span>
+        )}
+      </span>
     </div>
   );
 }
