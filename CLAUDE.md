@@ -18,6 +18,7 @@ Single-user Next.js app on `localhost:4000`. Tracks the whole agency (CRM, proje
 9. **Undo only where verified clean** (delete Gmail draft, deactivate payment link, Sentry unresolve, local soft-delete restore). Everything else is `manual_note` with honest copy.
 10. **External processes never open `data/ryvlo.db` directly** — they call localhost HTTP. One writing process.
 11. **Untrusted text** (email bodies, Sentry titles, invitee names) reaches the agent only via read tools that wrap content in `<untrusted>` delimiters. Scheduled-run prompts carry metadata only.
+12. **Auth gate is mandatory.** `proxy.ts` (Next "proxy"/middleware) blocks every route + API without a valid HMAC session cookie. `lib/auth.ts` is edge-safe (Web Crypto only, NO db import). The session secret is `RYVLO_AUTH_SECRET` in `.env.local` (git-ignored); the passcode hash is in `settings.auth_passcode_hash`. Never weaken the gate, never expose Ryvlo publicly (it holds tokens + a money-capable agent) — private Tailnet only. See `docs/REMOTE-ACCESS.md`.
 
 ## Stack & conventions
 
