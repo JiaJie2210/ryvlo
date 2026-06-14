@@ -1,9 +1,10 @@
 /**
- * Ryvlo — the clay-blob mascot. Layered inline SVG, CSS-driven states.
- * Design: docs/design/06-ui-clay-design.md §3.
+ * Ryvlo — the clay cute-apple mascot. Layered inline SVG, CSS-driven states.
+ * Design: docs/design/06-ui-clay-design.md §3 (apple variant).
  * `idle` and `off` are fully implemented; `thinking` / `acting` / `alert`
  * currently render the idle face (full FX land next phase) but the prop
- * union is final.
+ * union is final. Exports (Ryvlo / RyvloState / RyvloSize) are unchanged so
+ * every existing import keeps working.
  */
 
 export type RyvloState = "idle" | "thinking" | "acting" | "alert" | "off";
@@ -30,13 +31,19 @@ const MASCOT_CSS = `
   65% { opacity: 0; transform: translateY(-9px); }
   100% { opacity: 0; transform: translateY(-9px); }
 }
+.ryvloM-leaf { animation: ryvloM-leaf 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 60px 22px; }
+@keyframes ryvloM-leaf {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7deg); }
+}
 `;
 
 export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
   const off = state === "off";
   // thinking / acting / alert map to idle visuals for now (prop union final).
   const bodyFill = off ? "url(#ryvloGradOff)" : "url(#ryvloGrad)";
-  const antennaColor = off ? "#AFAACA" : "#B3A1FF";
+  const leafFill = off ? "#BFC4BC" : "url(#ryvloLeaf)";
+  const stemColor = off ? "#A7A3B8" : "#7A5A3C";
 
   return (
     <svg
@@ -61,14 +68,19 @@ export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
           <stop offset="0%" stopColor="#C9C5DC" />
           <stop offset="100%" stopColor="#AFAACA" />
         </linearGradient>
+        {/* leaf gradient — fresh clay green */}
+        <linearGradient id="ryvloLeaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#5BD68C" />
+          <stop offset="100%" stopColor="#2BBE6E" />
+        </linearGradient>
       </defs>
 
       {/* #shadow — desk contact shadow, breathes opposite the bob */}
       <ellipse
         id="shadow"
         cx="60"
-        cy="109"
-        rx="32"
+        cy="110"
+        rx="30"
         ry="6"
         fill="rgba(76,66,128,0.18)"
         style={{ filter: "blur(6px)" }}
@@ -76,40 +88,69 @@ export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
       />
 
       <g id="ryvlo-body-group" className={off ? undefined : "ryvloM-bob"}>
-        {/* #body — superellipse toy droplet ~100×88 */}
+        {/* #stem + #leaf — apple top */}
+        <path
+          id="stem"
+          d="M 60 30 C 59 24, 60 20, 61 16"
+          stroke={stemColor}
+          strokeWidth="4"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <g className={off ? undefined : "ryvloM-leaf"}>
+          <path
+            id="leaf"
+            d="M 62 22 C 70 10, 86 10, 92 16 C 86 28, 70 30, 62 22 Z"
+            fill={leafFill}
+          />
+          {/* leaf vein */}
+          <path d="M 66 21 C 74 18, 82 17, 88 17" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" fill="none" />
+        </g>
+
+        {/* #body — cute apple silhouette with a top dimple and two lobes */}
         <path
           id="body"
-          d="M 10 62 C 10 32, 30 18, 60 18 C 90 18, 110 32, 110 62 C 110 90, 90 106, 60 106 C 30 106, 10 90, 10 62 Z"
+          d="M 60 38
+             C 54 28, 44 24, 36 26
+             C 22 30, 15 44, 17 60
+             C 18 78, 28 98, 42 103
+             C 50 107, 56 104, 60 102
+             C 64 104, 70 107, 78 103
+             C 92 98, 102 78, 103 60
+             C 105 44, 98 30, 84 26
+             C 76 24, 66 28, 60 38 Z"
           fill={bodyFill}
         />
         {/* clay sheen — blurred white ellipse, top-left */}
         <ellipse
-          cx="42"
-          cy="38"
-          rx="20"
-          ry="12"
+          cx="40"
+          cy="48"
+          rx="18"
+          ry="11"
           fill="#FFFFFF"
-          opacity="0.4"
+          opacity="0.38"
           style={{ filter: "blur(7px)" }}
         />
 
-        {/* #antenna — 3px stem + 8px ball (ryvlo-300) */}
-        <g id="antenna">
-          <line x1="60" y1="20" x2="60" y2="10" stroke={antennaColor} strokeWidth="3" strokeLinecap="round" />
-          <circle cx="60" cy="8" r="4" fill={antennaColor} />
-        </g>
+        {/* blush cheeks — cute, hidden when asleep */}
+        {!off && (
+          <>
+            <ellipse cx="33" cy="74" rx="7" ry="5" fill="#FF7A68" opacity="0.32" />
+            <ellipse cx="87" cy="74" rx="7" ry="5" fill="#FF7A68" opacity="0.32" />
+          </>
+        )}
 
         {/* #eyes — vertical capsules 8×18; off = closed 2px lines */}
         <g id="eyes">
           {off ? (
             <>
-              <rect x="40" y="54" width="10" height="2.5" rx="1.25" fill="#FFFFFF" />
-              <rect x="70" y="54" width="10" height="2.5" rx="1.25" fill="#FFFFFF" />
+              <rect x="40" y="64" width="10" height="2.5" rx="1.25" fill="#FFFFFF" />
+              <rect x="70" y="64" width="10" height="2.5" rx="1.25" fill="#FFFFFF" />
             </>
           ) : (
             <>
-              <rect x="41" y="46" width="8" height="18" rx="4" fill="#FFFFFF" className="ryvloM-blink" />
-              <rect x="71" y="46" width="8" height="18" rx="4" fill="#FFFFFF" className="ryvloM-blink" />
+              <rect x="41" y="56" width="8" height="18" rx="4" fill="#FFFFFF" className="ryvloM-blink" />
+              <rect x="71" y="56" width="8" height="18" rx="4" fill="#FFFFFF" className="ryvloM-blink" />
             </>
           )}
         </g>
@@ -117,7 +158,7 @@ export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
         {/* #mouth — white 3px stroke, morphed per state */}
         <path
           id="mouth"
-          d={off ? "M 56 84 L 64 84" : "M 52 84 Q 60 90 68 84"}
+          d={off ? "M 56 90 L 64 90" : "M 52 88 Q 60 95 68 88"}
           stroke="#FFFFFF"
           strokeWidth="3"
           strokeLinecap="round"
@@ -128,8 +169,8 @@ export function Ryvlo({ state = "idle", size = 56, className }: RyvloProps) {
       {/* #fx — off: one floating z glyph fading up every 3s */}
       {off && (
         <text
-          x="88"
-          y="34"
+          x="90"
+          y="40"
           fontSize="16"
           fontWeight="800"
           fill="#A7A3C2"
