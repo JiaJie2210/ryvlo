@@ -62,7 +62,11 @@ export function NotificationsSection({ flags, quietHours }: NotificationsSection
               <span className="font-sans text-[14px] text-ink">{c.label}</span>
               <span className="font-sans text-[12px] text-ink-faint">{c.hint}</span>
             </div>
-            <ClayToggle checked={state[c.key]} onChange={(next) => toggle(c.key, next)} />
+            <ClayToggle
+              checked={state[c.key]}
+              ariaLabel={`${c.label} notifications`}
+              onChange={(next) => toggle(c.key, next)}
+            />
           </div>
         ))}
       </div>

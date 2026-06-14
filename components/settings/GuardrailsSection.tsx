@@ -112,7 +112,11 @@ export function GuardrailsSection({
             {killSwitch ? "Ryvlo is OFF — all actions paused" : "Ryvlo is ON — acting within these limits"}
           </span>
         </div>
-        <ClayToggle checked={!killSwitch} onChange={() => toggleKill()} />
+        <ClayToggle
+          checked={!killSwitch}
+          ariaLabel="Ryvlo agent on or off (kill switch)"
+          onChange={() => toggleKill()}
+        />
       </div>
 
       {/* Dry-run */}

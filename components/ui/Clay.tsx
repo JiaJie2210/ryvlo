@@ -196,11 +196,13 @@ export interface ClayToggleProps {
   checked: boolean;
   onChange: (next: boolean) => void;
   label?: string;
+  /** Accessible name when the visible label is rendered separately by the caller. */
+  ariaLabel?: string;
   disabled?: boolean;
   className?: string;
 }
 
-export function ClayToggle({ checked, onChange, label, disabled, className }: ClayToggleProps) {
+export function ClayToggle({ checked, onChange, label, ariaLabel, disabled, className }: ClayToggleProps) {
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -214,7 +216,7 @@ export function ClayToggle({ checked, onChange, label, disabled, className }: Cl
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-label={label ?? ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={clsx(
