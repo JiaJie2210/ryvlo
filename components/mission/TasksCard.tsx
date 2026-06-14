@@ -40,11 +40,13 @@ const DUE_CLS = {
 
 function TaskItem({ task, onDone }: { task: TaskRow; onDone: (id: string) => void }) {
   const [checked, setChecked] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const due = dueLabel(task.due_at);
 
   async function complete() {
     if (checked) return;
+    setConfirming(false);
     setChecked(true); // fills good + squishes
     setTimeout(() => setLeaving(true), 220); // strike + collapse
     try {
@@ -69,12 +71,24 @@ function TaskItem({ task, onDone }: { task: TaskRow; onDone: (id: string) => voi
     >
       <button
         type="button"
-        aria-label={`Complete ${task.title}`}
+        aria-label={
+          checked
+            ? `${task.title} done`
+            : confirming
+              ? `Confirm ${task.title} done`
+              : `Complete ${task.title}`
+        }
         aria-pressed={checked}
-        onClick={complete}
+        onClick={() => {
+          if (!checked) setConfirming((c) => !c);
+        }}
         className={clsx(
           "clay-pressable flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] transition-colors duration-200",
-          checked ? "bg-good text-white" : "bg-bg-deep shadow-clay-well text-transparent",
+          checked
+            ? "bg-good text-white"
+            : confirming
+              ? "bg-good-soft text-good-deep shadow-clay-well"
+              : "bg-bg-deep shadow-clay-well text-transparent",
         )}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -95,15 +109,36 @@ function TaskItem({ task, onDone }: { task: TaskRow; onDone: (id: string) => voi
       >
         {task.title}
       </span>
-      {due && !checked && (
-        <span
-          className={clsx(
-            "shrink-0 rounded-full px-2 py-0.5 font-display text-[11px] font-extrabold",
-            DUE_CLS[due.tone],
-          )}
-        >
-          {due.text}
+      {confirming && !checked ? (
+        <span className="flex shrink-0 items-center gap-1.5">
+          <span className="font-sans text-[12px] text-ink-soft">Done?</span>
+          <button
+            type="button"
+            onClick={complete}
+            className="clay-pressable rounded-full bg-good px-2.5 py-1 font-display text-[11px] font-extrabold text-white"
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="rounded-full bg-clay-3 px-2.5 py-1 font-sans text-[11px] font-semibold text-ink-soft"
+          >
+            Cancel
+          </button>
         </span>
+      ) : (
+        due &&
+        !checked && (
+          <span
+            className={clsx(
+              "shrink-0 rounded-full px-2 py-0.5 font-display text-[11px] font-extrabold",
+              DUE_CLS[due.tone],
+            )}
+          >
+            {due.text}
+          </span>
+        )
       )}
     </li>
   );

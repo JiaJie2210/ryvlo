@@ -3,10 +3,10 @@
 /**
  * BarChart — custom SVG, clay aesthetic (no chart lib, CLAUDE.md).
  *
- * Bars are rounded-full clay pills with a white gloss cap; hover lifts the bar
- * 2px and surfaces a floating tooltip chip. Bars grow once on mount (height
- * eases 0 → value, plain ease-out, never on data refresh — design 06 §5 #8).
- * Tabular-num values, rounded caps everywhere.
+ * Aligned vertical bars with softly rounded corners (not pills) sitting flush on
+ * the baseline; hover lifts the bar 2px and surfaces a floating tooltip chip.
+ * Bars grow once on mount (height eases 0 → value, plain ease-out, never on
+ * data refresh — design 06 §5 #8). Heights are proportional to value.
  *
  * Module-agnostic: pass a `tone` (defaults to money gold) and a value formatter.
  */
@@ -72,7 +72,7 @@ export function BarChart({
   const n = Math.max(1, data.length);
   const max = Math.max(1, ...data.map((d) => d.value));
   const slot = (W - padX * 2) / n;
-  const barW = Math.min(26, slot * 0.55);
+  const barW = Math.min(30, slot * 0.6);
   const plotH = H - padTop - padBottom;
   const color = VAR_COLOR[tone];
 
@@ -98,8 +98,8 @@ export function BarChart({
         {data.map((d, i) => {
           const cx = padX + slot * i + slot / 2;
           const full = max > 0 ? (d.value / max) * plotH : 0;
-          // never shorter than a single pill cap so empty weeks still read as bars
-          const barH = d.value > 0 ? Math.max(full, barW) : 4;
+          // proportional to value, with a small floor so nonzero weeks stay visible
+          const barH = d.value > 0 ? Math.max(full, 4) : 2;
           const drawn = grown ? barH : 0;
           const y = padTop + plotH - drawn;
           const active = hover === i;
@@ -126,22 +126,22 @@ export function BarChart({
                 y={y}
                 width={barW}
                 height={drawn}
-                rx={barW / 2}
+                rx={4}
                 fill={d.value > 0 ? color : "var(--color-clay-3)"}
-                opacity={hover === null || active ? 1 : 0.65}
+                opacity={hover === null || active ? 1 : 0.6}
                 style={{
                   transition: "height 600ms ease-out, y 600ms ease-out, opacity 150ms ease-out",
                 }}
               />
-              {/* gloss cap — studio light from above */}
-              {d.value > 0 && grown && (
+              {/* subtle top highlight — studio light from above, kept rectangular */}
+              {d.value > 0 && grown && drawn > 14 && (
                 <rect
-                  x={cx - barW / 2 + 3}
-                  y={y + 3}
-                  width={barW - 6}
-                  height={Math.min(8, drawn - 6)}
-                  rx={(barW - 6) / 2}
-                  fill="rgba(255,255,255,0.45)"
+                  x={cx - barW / 2 + 4}
+                  y={y + 4}
+                  width={barW - 8}
+                  height={4}
+                  rx={2}
+                  fill="rgba(255,255,255,0.4)"
                 />
               )}
               {/* x label every other bar to avoid crowding */}
