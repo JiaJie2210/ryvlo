@@ -12,6 +12,8 @@ import { Coins } from "lucide-react";
 import { ClayCard, StatBubble, Sparkline } from "@/components/ui/Clay";
 
 interface MoneySummary {
+  // /api/money/summary returns paidThisMonthCents; older drafts used thisMonth/mrr.
+  paidThisMonthCents?: number;
   thisMonthCents?: number;
   mrrCents?: number;
   outstandingCents?: number;
@@ -42,7 +44,7 @@ export function MoneySnapshotCard({ fallbackOutstandingCents }: { fallbackOutsta
     };
   }, []);
 
-  const thisMonth = data?.thisMonthCents ?? data?.mrrCents ?? null;
+  const thisMonth = data?.paidThisMonthCents ?? data?.thisMonthCents ?? data?.mrrCents ?? null;
   const outstanding = data?.outstandingCents ?? fallbackOutstandingCents;
   const overdue = data?.overdueCount ?? 0;
   const spark = data?.spark30d ?? [];

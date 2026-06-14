@@ -36,26 +36,31 @@ export function OpsHeader({ healthy, total }: { healthy: number; total: number }
         </div>
       </div>
 
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-4">
         {/* Kill-switch state echo */}
         <span
           className={clsx(
             "inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-display text-[12px] font-extrabold",
             killSwitch ? "bg-clay-3 text-ink-soft" : "bg-good-soft text-good-deep",
           )}
-          title={killSwitch ? "Ryvlo is off (kill switch engaged)" : "Ryvlo is watching"}
+          title={killSwitch ? "Ryvlo is paused (kill switch off)" : "Ryvlo is watching"}
         >
           <Power size={14} strokeWidth={2.75} />
-          {killSwitch ? "Ryvlo is off" : "Ryvlo is watching"}
+          {killSwitch ? "Ryvlo is paused" : "Ryvlo is watching"}
         </span>
 
-        <div className="flex items-center gap-3 rounded-[24px] clay-card px-4 py-3">
-          <GaugeRing value={healthy} max={Math.max(total, 1)} tone={tone} display={display} size={92} />
-          <div className="flex flex-col pr-1">
-            <span className="font-display text-[13px] font-extrabold text-ink">Systems</span>
-            <span className="font-sans text-[12px] text-ink-soft">healthy</span>
+        {/* Health gauge — only meaningful once connectors exist. */}
+        {total > 0 && (
+          <div className="flex items-center gap-3 rounded-[24px] clay-card px-4 py-3">
+            <GaugeRing value={healthy} max={total} tone={tone} display={display} size={80} />
+            <div className="flex flex-col pr-1">
+              <span className="font-display text-[14px] font-extrabold text-ink">Healthy</span>
+              <span className="font-sans text-[12px] text-ink-soft">
+                of {total} service{total === 1 ? "" : "s"}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

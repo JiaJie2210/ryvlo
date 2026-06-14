@@ -19,7 +19,7 @@ export function SentryTile({ issues }: { issues: ErrorIssue[] }) {
   return (
     <ClayCard depth="raised" tint="ops" icon={Bug} title="Sentry issues">
       {issues.length === 0 ? (
-        <p className="font-sans text-[13px] text-ink-soft">No unresolved issues. 🎉</p>
+        <p className="font-sans text-[13px] text-ink-soft">No unresolved issues.</p>
       ) : (
         <ul className="flex flex-col">
           {issues.map((issue, i) => (

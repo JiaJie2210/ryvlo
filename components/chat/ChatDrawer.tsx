@@ -204,7 +204,7 @@ export function ChatDrawer() {
               kind === "busy"
                 ? "Ryvlo is busy with another task right now. Give it a moment, then try again."
                 : m.text
-                  ? `${m.text}\n\n⚠ ${message}`
+                  ? `${m.text}\n\n${message}`
                   : message,
           }));
           setStreaming(false);

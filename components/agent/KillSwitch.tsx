@@ -29,8 +29,8 @@ export function KillSwitch({ compact = false }: { compact?: boolean }) {
         type="button"
         role="switch"
         aria-checked={on}
-        aria-label={on ? "Stop all agent actions" : "Wake Ryvlo"}
-        title={on ? "AUTO on — tap to stop Ryvlo" : "Ryvlo is off — tap to wake"}
+        aria-label={on ? "Ryvlo agent is on. Tap to pause all actions." : "Ryvlo agent is paused. Tap to resume."}
+        title={on ? "Ryvlo is ON — tap to pause all actions" : "Ryvlo is OFF — tap to resume"}
         onClick={toggleKill}
         className={`relative flex h-11 w-11 items-center justify-center rounded-[14px] active:scale-95`}
       >
@@ -66,7 +66,7 @@ export function KillSwitch({ compact = false }: { compact?: boolean }) {
             </span>
           </span>
         </span>
-        <span className="sr-only">AUTO</span>
+        <span className="sr-only">{on ? "Ryvlo agent on" : "Ryvlo agent off"}</span>
       </button>
     );
   }
@@ -78,8 +78,12 @@ export function KillSwitch({ compact = false }: { compact?: boolean }) {
         type="button"
         role="switch"
         aria-checked={on}
-        aria-label={on ? "Stop all agent actions" : "Wake Ryvlo"}
-        title={on ? "AUTO on — click to stop Ryvlo instantly" : "Ryvlo is off — click to wake"}
+        aria-label={on ? "Ryvlo agent is on. Click to pause all actions." : "Ryvlo agent is paused. Click to resume."}
+        title={
+          on
+            ? "Ryvlo is ON — it can act for you (within your limits). Click to pause everything instantly."
+            : "Ryvlo is OFF — paused, no actions taken. Click to resume."
+        }
         onClick={toggleKill}
         className={`relative h-16 w-10 rounded-full shadow-clay-well transition-colors duration-300 ${
           on ? "bg-good-soft" : "bg-clay-3"
@@ -114,8 +118,12 @@ export function KillSwitch({ compact = false }: { compact?: boolean }) {
           </span>
         </span>
       </button>
-      <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
-        AUTO
+      <span
+        className={`text-[10px] font-bold uppercase tracking-[0.08em] ${
+          on ? "text-good-deep" : "text-ink-faint"
+        }`}
+      >
+        {on ? "On" : "Off"}
       </span>
     </div>
   );

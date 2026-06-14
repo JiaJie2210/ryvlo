@@ -15,7 +15,7 @@ export interface ChatReceipt {
   key: string;
   /** Pretty tool name from the wire (e.g. "stripe_create_payment_link"). */
   name: string;
-  /** Human summary from the wire ("Drafting email to Sara…" → "✓ Draft created"). */
+  /** Human summary from the wire ("Drafting email to Sara…" then "Draft created"). */
   summary: string;
   /** "running" until tool_done arrives, then the wire status string. */
   status: "running" | "success" | "error" | string;
